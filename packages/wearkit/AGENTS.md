@@ -190,8 +190,7 @@ All intentional errors are `WearKitError` with a stable `code`. Use `isWearKitEr
 ## 8. Limits to know
 
 - Google Health API scopes are "Restricted": unverified apps are limited to 100 users; more requires
-  Google's verification and a security assessment. For going live with real users, follow
-  https://github.com/aaryanved/Open-WearKit/blob/main/docs/going-live.md
+  Google's verification and a security assessment.
 - In Google's "Testing" publishing status, refresh tokens expire after 7 days.
 - Daily summaries: at most 90 days per call. Heart rate series: at most 14 days.
 - Supported devices: Fitbit trackers and Pixel Watch (not Fitbit Ace). The legacy Fitbit Web API was
