@@ -59,3 +59,5 @@ export type {
   WebhookInterval,
   WebhookNotification,
 } from "./webhooks.js";
+export { toNodeHandler } from "./node.js";
+export type { NodeHandlerOptions } from "./node.js";
