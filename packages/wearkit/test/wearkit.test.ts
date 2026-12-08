@@ -502,3 +502,52 @@ describe("Active Zone Minutes on days without any", () => {
     expect(onlyAzm.activeZoneMinutes).toEqual({ status: "no_data", value: null });
   });
 });
+
+describe("sign-in with Google Health", () => {
+  it("resolves the user from the verified Google Health identity", async () => {
+    const { wearkit, store } = setup();
+    const { url, state } = wearkit.createAuthorization({});
+    const callback = new URL(url);
+    const seen: string[] = [];
+    const connection = await wearkit.completeAuthorization({
+      code: callback.searchParams.get("code") ?? "",
+      state: callback.searchParams.get("state") ?? "",
+      expectedState: state,
+      resolveUserId: ({ healthUserId }) => {
+        seen.push(healthUserId);
+        return `account-for-${healthUserId}`;
+      },
+    });
+    expect(seen).toEqual([MOCK_HEALTH_USER_ID]);
+    expect(connection.userId).toBe(`account-for-${MOCK_HEALTH_USER_ID}`);
+    expect(await store.get(`account-for-${MOCK_HEALTH_USER_ID}`)).toMatch(/^wk1\./);
+    const day = await wearkit.user(connection.userId).getDailySummary("2026-12-06");
+    expect(day.steps.status).toBe("available");
+  });
+
+  it("requires resolveUserId before using the code", async () => {
+    const { wearkit } = setup();
+    const { url } = wearkit.createAuthorization({});
+    const callback = new URL(url);
+    await expect(
+      wearkit.completeAuthorization({
+        code: callback.searchParams.get("code") ?? "",
+        state: callback.searchParams.get("state") ?? "",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("revokes the grant when resolving the user fails", async () => {
+    const { wearkit, store } = setup();
+    const { url } = wearkit.createAuthorization({});
+    const callback = new URL(url);
+    await expect(
+      wearkit.completeAuthorization({
+        code: callback.searchParams.get("code") ?? "",
+        state: callback.searchParams.get("state") ?? "",
+        resolveUserId: () => Promise.reject(new Error("database down")),
+      }),
+    ).rejects.toThrow("database down");
+    expect(await store.get(`account-for-${MOCK_HEALTH_USER_ID}`)).toBeNull();
+  });
+});

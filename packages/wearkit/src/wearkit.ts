@@ -87,8 +87,8 @@ interface StoredConnection {
 }
 
 interface OAuthState {
-  /** App user ID. */
-  u: string;
+  /** App user ID; absent in sign-in flows, where it is resolved from the Google Health identity. */
+  u?: string;
   /** PKCE code verifier. */
   v: string;
   /** Expiry, epoch milliseconds. */
@@ -96,8 +96,12 @@ interface OAuthState {
 }
 
 export interface CreateAuthorizationOptions {
-  /** Your application's ID for the signed-in user who is connecting. */
-  userId: string;
+  /**
+   * Your application's ID for the signed-in user who is connecting. Omit it to use the consent
+   * flow as sign-in ("Sign in with Google Health"): {@link WearKit.completeAuthorization} then
+   * needs `resolveUserId` to map the verified Google Health identity to your user ID.
+   */
+  userId?: string;
   /** Metrics to request. Defaults to the metrics in the WearKit config. */
   metrics?: readonly MetricName[];
   /** Email address to pre-select on Google's account chooser. */
@@ -132,6 +136,12 @@ export interface CompleteAuthorizationOptions {
    * callback URL can't attach an account to a different user.
    */
   userId?: string;
+  /**
+   * Required when the flow was started without a `userId` (sign-in). Called after Google confirms
+   * the account, with its Google Health user ID; returns the user ID to store the connection under,
+   * typically by finding or creating an account for that Google Health user.
+   */
+  resolveUserId?: (identity: { healthUserId: string }) => string | Promise<string>;
 }
 
 /**
@@ -184,11 +194,11 @@ export class WearKit {
    * `state` in an HttpOnly cookie until the callback.
    */
   createAuthorization(options: CreateAuthorizationOptions): Authorization {
-    const userId = validateUserId(options.userId);
     const metrics = validateMetrics(options.metrics ?? this.metrics);
     const verifier = randomToken(48);
     const expiresAt = this.#now() + STATE_TTL_MS;
-    const payload: OAuthState = { u: userId, v: verifier, e: expiresAt };
+    const payload: OAuthState = { v: verifier, e: expiresAt };
+    if (options.userId !== undefined) payload.u = validateUserId(options.userId);
     const state = this.#sealer.seal("oauth-state", "", JSON.stringify(payload));
     const scopes = scopesForMetrics(metrics);
 
@@ -229,10 +239,17 @@ export class WearKit {
         "The OAuth state has expired. Start the connection again.",
       );
     }
-    if (options.userId !== undefined && options.userId !== state.u) {
+    if (state.u !== undefined && options.userId !== undefined && options.userId !== state.u) {
       throw new WearKitError(
         "OAUTH_STATE_INVALID",
         "The signed-in user is not the user who started this connection.",
+      );
+    }
+    // Check before exchanging the code: an authorization code can only be used once.
+    if (state.u === undefined && !options.resolveUserId) {
+      throw new WearKitError(
+        "INVALID_ARGUMENT",
+        "This flow was started without a userId (sign-in), so completeAuthorization needs resolveUserId.",
       );
     }
 
@@ -256,19 +273,27 @@ export class WearKit {
 
     const client = this.#client(() => Promise.resolve(tokens.accessToken));
     let healthUserId: string;
+    let userId: string;
     try {
       const identity = await client.getIdentity();
       if (!identity.healthUserId) {
         throw new WearKitError("PROVIDER_ERROR", "The Google Health API returned no user ID.");
       }
       healthUserId = identity.healthUserId;
+      userId =
+        state.u ??
+        validateUserId(
+          await (options.resolveUserId as NonNullable<typeof options.resolveUserId>)({
+            healthUserId,
+          }),
+        );
     } catch (error) {
       // Don't leave a dangling grant behind if the connection can't be completed.
       await revokeToken(this.#fetch, refreshToken).catch(() => false);
       throw error;
     }
 
-    const previous = await this.#load(state.u).catch(() => null);
+    const previous = await this.#load(userId).catch(() => null);
     const now = this.#now();
     const connection: StoredConnection = {
       v: 1,
@@ -284,13 +309,13 @@ export class WearKit {
         ? { refreshTokenExpiresAt: tokens.refreshTokenExpiresAt }
         : {}),
     };
-    await this.#save(state.u, connection);
+    await this.#save(userId, connection);
 
     // Replacing a connection to a different Google account: release the old grant.
     if (previous && previous.healthUserId !== healthUserId) {
       await revokeToken(this.#fetch, previous.refreshToken).catch(() => false);
     }
-    return toConnection(state.u, connection);
+    return toConnection(userId, connection);
   }
 
   /**
