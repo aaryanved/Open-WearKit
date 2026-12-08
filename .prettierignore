@@ -3,3 +3,5 @@ coverage/
 .next/
 pnpm-lock.yaml
 CHANGELOG.md
+# Third-party text kept verbatim
+CODE_OF_CONDUCT.md
