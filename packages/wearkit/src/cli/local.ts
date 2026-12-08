@@ -57,9 +57,14 @@ export async function runConnect(
     const timeout = setTimeout(
       () => {
         server.close();
-        reject(new Error("Timed out after 5 minutes waiting for Google's redirect."));
+        reject(
+          new Error(
+            "Timed out after 10 minutes waiting for Google's redirect. Run `npx wearkit connect` again.",
+          ),
+        );
       },
-      5 * 60 * 1000,
+      // Matches how long the OAuth state stays valid, so slower, agent-assisted consent still fits.
+      10 * 60 * 1000,
     );
 
     const server = createServer((request, response) => {

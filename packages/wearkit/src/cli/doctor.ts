@@ -205,7 +205,7 @@ export function runDoctor(cwd: string): Check[] {
 
   for (const [path, label] of [
     [project.envFile, project.envFile],
-    [".env", ".env"],
+    ...(project.envFile === ".env" ? [] : ([[".env", ".env"]] as const)),
     [".wearkit/connections/x", ".wearkit/"],
   ] as const) {
     if (path !== ".wearkit/connections/x" && !existsSync(join(project.root, path))) continue;
