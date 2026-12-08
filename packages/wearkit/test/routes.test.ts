@@ -154,3 +154,14 @@ describe("route handlers", () => {
     ).toBe(404);
   });
 });
+
+describe("mock mode on any port", () => {
+  it("sends mock consent back to the app's own callback", async () => {
+    const wearkit = createWearKit({ mock: true, tokenStore: new MemoryTokenStore() });
+    const routes = createRouteHandlers(wearkit, { getUserId: () => "u" });
+    const response = await routes.GET(new Request("http://localhost:3123/api/wearkit/connect"));
+    expect(response.headers.get("location")).toMatch(
+      /^http:\/\/localhost:3123\/api\/wearkit\/callback\?code=/,
+    );
+  });
+});

@@ -448,31 +448,40 @@ export function createWearKitFromEnv(
   overrides: Partial<WearKitConfig> = {},
   env: Record<string, string | undefined> = process.env,
 ): WearKit {
-  const mock = overrides.mock ?? /^(1|true|yes)$/i.test(env.WEARKIT_MOCK ?? "");
+  const read = (name: string) => env[name]?.trim() ?? "";
+  const mock = overrides.mock ?? /^(1|true|yes)$/i.test(read("WEARKIT_MOCK"));
   const config: WearKitConfig = { mock };
 
-  if (!mock || env.WEARKIT_GOOGLE_CLIENT_ID) {
-    const missing = [
+  if (mock) {
+    // Mock mode needs nothing, but honors a configured redirect URI.
+    if (read("WEARKIT_GOOGLE_REDIRECT_URI")) {
+      config.google = {
+        clientId: read("WEARKIT_GOOGLE_CLIENT_ID") || "wearkit-mock.apps.googleusercontent.com",
+        clientSecret: read("WEARKIT_GOOGLE_CLIENT_SECRET") || "wearkit-mock-secret",
+        redirectUri: read("WEARKIT_GOOGLE_REDIRECT_URI"),
+      };
+    }
+  } else if (!overrides.google) {
+    const required = [
       "WEARKIT_GOOGLE_CLIENT_ID",
       "WEARKIT_GOOGLE_CLIENT_SECRET",
       "WEARKIT_GOOGLE_REDIRECT_URI",
       "WEARKIT_ENCRYPTION_KEY",
-    ].filter((name) => !env[name]?.trim());
-    if (missing.length > 0 && !overrides.google && !mock) {
+    ];
+    const missing = required.filter((name) => !read(name));
+    if (missing.length > 0) {
       throw new WearKitError(
         "CONFIG_INVALID",
         `Missing environment variables: ${missing.join(", ")}. Run \`npx wearkit doctor\` for help, or set WEARKIT_MOCK=true to use synthetic data.`,
       );
     }
-    if (missing.length === 0) {
-      config.google = {
-        clientId: env.WEARKIT_GOOGLE_CLIENT_ID?.trim() ?? "",
-        clientSecret: env.WEARKIT_GOOGLE_CLIENT_SECRET?.trim() ?? "",
-        redirectUri: env.WEARKIT_GOOGLE_REDIRECT_URI?.trim() ?? "",
-      };
-    }
+    config.google = {
+      clientId: read("WEARKIT_GOOGLE_CLIENT_ID"),
+      clientSecret: read("WEARKIT_GOOGLE_CLIENT_SECRET"),
+      redirectUri: read("WEARKIT_GOOGLE_REDIRECT_URI"),
+    };
   }
-  if (env.WEARKIT_ENCRYPTION_KEY?.trim()) config.encryptionKey = env.WEARKIT_ENCRYPTION_KEY.trim();
+  if (read("WEARKIT_ENCRYPTION_KEY")) config.encryptionKey = read("WEARKIT_ENCRYPTION_KEY");
   if (env.WEARKIT_METRICS?.trim()) {
     config.metrics = validateMetrics(
       env.WEARKIT_METRICS.split(",")

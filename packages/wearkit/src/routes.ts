@@ -132,7 +132,12 @@ async function connect(
   const cookie = Buffer.from(JSON.stringify({ s: authorization.state, r: returnTo })).toString(
     "base64url",
   );
-  return redirect(authorization.url, [setCookie(request, basePath, cookie, 600)]);
+  // Mock consent is an immediate redirect to the callback. Send it to this app's own callback
+  // route, so mock mode works on any host and port without configuring a redirect URI.
+  const target = wearkit.isMock
+    ? new URL(`${basePath}/callback${new URL(authorization.url).search}`, request.url).toString()
+    : authorization.url;
+  return redirect(target, [setCookie(request, basePath, cookie, 600)]);
 }
 
 async function callback(
