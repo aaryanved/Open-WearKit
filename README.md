@@ -267,6 +267,9 @@ Browser                      Your server (WearKit routes)                  Googl
   users. Serving more requires Google's app verification and a security assessment. This applies to
   your app, whichever library you use.
 
+**Opening your app to other people?** [docs/going-live.md](docs/going-live.md) walks through wiring
+up your own sign-in, a database token store, production credentials, and Google's verification.
+
 ## Framework integration
 
 ### Next.js (App Router)
