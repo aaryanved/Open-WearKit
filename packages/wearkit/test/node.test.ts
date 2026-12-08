@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createRouteHandlers,
   createWearKit,
+  getNodeRequest,
   MemoryTokenStore,
   toNodeHandler,
 } from "../src/index.js";
@@ -53,5 +54,29 @@ describe("toNodeHandler", () => {
   it("rejects unsupported methods", async () => {
     const base = await listen();
     expect((await fetch(`${base}/api/wearkit/status`, { method: "DELETE" })).status).toBe(405);
+  });
+});
+
+describe("getNodeRequest", () => {
+  it("exposes the Node request to getUserId", async () => {
+    const wearkit = createWearKit({ mock: true, tokenStore: new MemoryTokenStore() });
+    const seen: Array<string | undefined> = [];
+    const handler = toNodeHandler(
+      createRouteHandlers(wearkit, {
+        getUserId: (request) => {
+          seen.push(getNodeRequest(request)?.headers["x-user"] as string | undefined);
+          return "u";
+        },
+      }),
+    );
+    const instance = createServer((request, response) => {
+      void handler(request, response);
+    });
+    server = instance;
+    await new Promise<void>((resolve) => instance.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(instance.address() as AddressInfo).port}`;
+    await fetch(`${base}/api/wearkit/status`, { headers: { "x-user": "alice" } });
+    expect(seen).toEqual(["alice"]);
+    expect(getNodeRequest(new Request("http://x/"))).toBeUndefined();
   });
 });

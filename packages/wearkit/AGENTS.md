@@ -21,7 +21,7 @@ and git-ignores secrets. It never overwrites existing files or env values (`--fo
 | Framework | Generated files                                                                                                             |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Next.js   | `lib/wearkit.ts` (server client + `getUserId`), `app/api/wearkit/[...wearkit]/route.ts`, `app/wearkit/page.tsx` (dashboard) |
-| Express   | `wearkit.ts`, `wearkit-routes.ts` (mount with `app.all("/api/wearkit/*", wearkitRoutes)`)                                   |
+| Express   | `wearkit.ts`, `wearkit-routes.ts` (mount with `app.use("/api/wearkit", wearkitRoutes)`)                                     |
 | Node.js   | `wearkit.ts`, `wearkit-example.ts`                                                                                          |
 
 Paths are under `src/` when the project uses it. JavaScript projects get `.js`/`.mjs` files.

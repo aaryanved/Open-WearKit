@@ -1,6 +1,22 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { RouteHandlers } from "./routes.js";
 
+const NODE_REQUESTS = new WeakMap<Request, IncomingMessage>();
+
+/**
+ * The original Node.js request behind a `Request` created by {@link toNodeHandler}, so `getUserId`
+ * can read what your middleware attached, such as Express's `req.user` or `req.session`:
+ *
+ * ```ts
+ * getUserId: (request) => (getNodeRequest(request) as express.Request | undefined)?.user?.id ?? null
+ * ```
+ *
+ * Returns `undefined` for requests that didn't come through `toNodeHandler`.
+ */
+export function getNodeRequest(request: Request): IncomingMessage | undefined {
+  return NODE_REQUESTS.get(request);
+}
+
 export interface NodeHandlerOptions {
   /**
    * Trust `X-Forwarded-Proto` and `X-Forwarded-Host` when building the request URL. Enable only
@@ -14,7 +30,7 @@ export interface NodeHandlerOptions {
  * (`reply.raw`), and `node:http`:
  *
  * ```ts
- * app.all("/api/wearkit/*", toNodeHandler(createRouteHandlers(getWearKit, { getUserId })));
+ * app.use("/api/wearkit", toNodeHandler(createRouteHandlers(getWearKit, { getUserId })));
  * ```
  *
  * Express's `req.originalUrl` is used when present, so the handler works under `app.use` mounts.
@@ -65,7 +81,9 @@ export function toNodeHandler(
       }
       init.body = body;
     }
-    const result = await handler(new Request(url, init));
+    const fetchRequest = new Request(url, init);
+    NODE_REQUESTS.set(fetchRequest, request);
+    const result = await handler(fetchRequest);
 
     const outgoing: Record<string, string | string[]> = {};
     result.headers.forEach((value, key) => {

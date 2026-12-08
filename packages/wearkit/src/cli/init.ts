@@ -333,7 +333,7 @@ function buildNextSteps(project: ProjectInfo, mock: boolean, redirectUri: string
     steps.push(`Start your app (\`${devCommand}\`) and open http://localhost:3000/wearkit`);
   } else if (project.framework === "express") {
     steps.push(
-      'Mount the routes: `app.all("/api/wearkit/*", wearkitRoutes)` (from the generated wearkit-routes file)',
+      'Mount the routes: `app.use("/api/wearkit", wearkitRoutes)` (from the generated wearkit-routes file)',
     );
   } else {
     steps.push(

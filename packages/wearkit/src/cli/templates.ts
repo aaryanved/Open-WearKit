@@ -199,11 +199,14 @@ export function expressRoutes(context: TemplateContext): string {
   return `import { createRouteHandlers, toNodeHandler } from "wearkit";
 import { getUserId, getWearKit } from "${context.libImport}";
 
-// Mount with: app.all("/api/wearkit/*", wearkitRoutes);
+// Mount with: app.use("/api/wearkit", wearkitRoutes);
+// (app.use works in Express 4 and 5; WearKit reads the full path from req.originalUrl.)
 // Serves /api/wearkit/connect, /callback, /status, /summary, and /disconnect.
 // WEARKIT_GOOGLE_REDIRECT_URI must point to /api/wearkit/callback on this server.
 export const wearkitRoutes = toNodeHandler(
   createRouteHandlers(getWearKit, {
+    // To read what your auth middleware attached to Express's req (req.user, req.session), import
+    // getNodeRequest from "wearkit": getUserId: (request) => getNodeRequest(request)?.user?.id
     getUserId: () => getUserId(),
     afterConnectUrl: "/",
   }),
