@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export type Framework = "next-app" | "next-pages" | "express" | "node";
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
@@ -71,7 +72,7 @@ export function detectProject(root: string): ProjectInfo | null {
     packageManager: detectPackageManager(root, pkg),
     hasWearKit: Boolean(deps.wearkit),
     envFile: framework.startsWith("next") ? ".env.local" : ".env",
-    isGitRepo: has(".git"),
+    isGitRepo: insideGitWorkTree(root),
   };
 }
 
@@ -80,14 +81,51 @@ function majorVersion(range: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/**
+ * The package manager in use: the `packageManager` field or a lockfile, in the project folder or the
+ * nearest parent (workspaces keep the lockfile at the root).
+ */
 function detectPackageManager(root: string, pkg: PackageJson): PackageManager {
-  const declared = pkg.packageManager?.split("@")[0];
-  if (declared === "pnpm" || declared === "yarn" || declared === "bun" || declared === "npm")
-    return declared;
-  if (existsSync(join(root, "pnpm-lock.yaml"))) return "pnpm";
-  if (existsSync(join(root, "yarn.lock"))) return "yarn";
-  if (existsSync(join(root, "bun.lockb")) || existsSync(join(root, "bun.lock"))) return "bun";
-  return "npm";
+  const fromField = (value: string | undefined): PackageManager | null => {
+    const name = value?.split("@")[0];
+    return name === "pnpm" || name === "yarn" || name === "bun" || name === "npm" ? name : null;
+  };
+  const declared = fromField(pkg.packageManager);
+  if (declared) return declared;
+  for (let directory = root; ; directory = dirname(directory)) {
+    if (existsSync(join(directory, "pnpm-lock.yaml"))) return "pnpm";
+    if (existsSync(join(directory, "yarn.lock"))) return "yarn";
+    if (existsSync(join(directory, "bun.lockb")) || existsSync(join(directory, "bun.lock")))
+      return "bun";
+    if (existsSync(join(directory, "package-lock.json"))) return "npm";
+    if (directory !== root && existsSync(join(directory, "package.json"))) {
+      try {
+        const parent = JSON.parse(
+          readFileSync(join(directory, "package.json"), "utf8"),
+        ) as PackageJson;
+        const parentDeclared = fromField(parent.packageManager);
+        if (parentDeclared) return parentDeclared;
+      } catch {
+        // Ignore unreadable parent manifests.
+      }
+    }
+    if (existsSync(join(directory, ".git")) || dirname(directory) === directory) return "npm";
+  }
+}
+
+function insideGitWorkTree(root: string): boolean {
+  try {
+    return (
+      execFileSync("git", ["rev-parse", "--is-inside-work-tree"], {
+        cwd: root,
+        stdio: ["ignore", "pipe", "ignore"],
+      })
+        .toString()
+        .trim() === "true"
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**

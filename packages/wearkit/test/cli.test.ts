@@ -301,3 +301,20 @@ describe("stripJsonComments", () => {
     });
   });
 });
+
+describe("project detection in workspaces", () => {
+  it("finds the git repository and package manager of a parent folder", async () => {
+    const root = await project({
+      "package.json": JSON.stringify({ private: true, packageManager: "pnpm@10.0.0" }),
+      "apps/web/package.json": JSON.stringify({ dependencies: { next: "^16.0.0" } }),
+      "apps/web/app/page.tsx": "",
+    });
+    await main(["init", "--cwd", join(root, "apps/web"), "--no-install", "--json"]);
+    const result = JSON.parse(stdout) as {
+      project: { packageManager: string };
+      gitignoreAdded: string[];
+    };
+    expect(result.project.packageManager).toBe("pnpm");
+    expect(result.gitignoreAdded).toEqual([".env.local", ".wearkit/"]);
+  });
+});
