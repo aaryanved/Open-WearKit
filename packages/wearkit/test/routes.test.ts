@@ -67,6 +67,12 @@ describe("route handlers", () => {
     expect(
       (await connect(routes, "?returnTo=//evil.example")).callback.headers.get("location"),
     ).toBe("/dashboard?wearkit=connected");
+    // A tab (%09) or backslash (%5C) could turn "/x/evil" into "//evil" in a browser.
+    for (const evil of ["/%09/evil.example", "/%5C/evil.example", "https://evil.example"]) {
+      expect((await connect(routes, `?returnTo=${evil}`)).callback.headers.get("location")).toBe(
+        "/dashboard?wearkit=connected",
+      );
+    }
   });
 
   it("rejects a callback without the browser's state cookie (login CSRF)", async () => {

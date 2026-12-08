@@ -286,6 +286,9 @@ function parseStateCookie(value: string): { s: string; r: string } | null {
 /** Only same-site relative paths are allowed, which prevents open redirects. */
 function safeReturnPath(value: string | null | undefined): string | null {
   if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null;
+  // Browsers strip tabs and newlines from URLs, so "/\t/evil.example" would become "//evil.example".
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
   return value;
 }
 
