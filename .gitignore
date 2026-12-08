@@ -36,3 +36,6 @@ Thumbs.db
 # Copied into the package at pack time from the repository root
 packages/wearkit/LICENSE
 packages/wearkit/NOTICE
+
+# Maintainer-only notes, kept out of the public repository
+MAINTAINER_TODO.md
