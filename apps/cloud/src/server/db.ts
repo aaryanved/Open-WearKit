@@ -60,6 +60,11 @@ export async function openDb(url = process.env.DATABASE_URL): Promise<Db> {
   if (!url || url.startsWith("pglite:")) {
     const { PGlite } = await import("@electric-sql/pglite");
     const location = url ? url.slice("pglite:".length) : ".data/pglite";
+    if (location !== "memory") {
+      // PGlite doesn't create missing parent folders (such as .data/ on a fresh checkout).
+      const { mkdir } = await import("node:fs/promises");
+      await mkdir(location, { recursive: true });
+    }
     const pg = location === "memory" ? new PGlite() : new PGlite(location);
     await pg.exec(SCHEMA);
     return {

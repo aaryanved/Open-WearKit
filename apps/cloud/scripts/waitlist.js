@@ -8,6 +8,13 @@ let rows;
 if (!url || url.startsWith("pglite:")) {
   const { PGlite } = await import("@electric-sql/pglite");
   const location = url ? url.slice("pglite:".length) : ".data/pglite";
+  const { existsSync } = await import("node:fs");
+  if (!existsSync(location)) {
+    process.stderr.write(
+      `No database at ${location}. Set DATABASE_URL to read the production list.\n`,
+    );
+    process.exit(1);
+  }
   const db = new PGlite(location);
   rows = (await db.query(sql)).rows;
   await db.close();

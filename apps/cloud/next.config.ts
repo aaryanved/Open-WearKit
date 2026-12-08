@@ -23,7 +23,7 @@ const config: NextConfig = {
   // PGlite loads a WebAssembly build of Postgres at runtime; don't bundle it.
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
 };
 
 export default config;

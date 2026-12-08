@@ -1,3 +1,6 @@
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { handleSubscribe, normalizeEmail, resetWaitlistLimits } from "@/server/waitlist";
@@ -63,5 +66,14 @@ describe("waitlist", () => {
     expect(
       (await handleSubscribe(post({ email: "other@example.com" }, "198.51.100.2"), db)).status,
     ).toBe(200);
+  });
+});
+
+describe("database", () => {
+  it("creates a missing local database folder on first start", async () => {
+    const root = await mkdtemp(join(tmpdir(), "wearkit-db-"));
+    const local = await openDb(`pglite:${join(root, ".data", "pglite")}`);
+    expect(await local.query("select count(*)::int as n from waitlist")).toEqual([{ n: 0 }]);
+    await local.close();
   });
 });
