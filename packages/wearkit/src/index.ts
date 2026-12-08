@@ -61,3 +61,5 @@ export type {
 } from "./webhooks.js";
 export { getNodeRequest, toNodeHandler } from "./node.js";
 export type { NodeHandlerOptions } from "./node.js";
+export { createWearKitClient, WearKitClient } from "./client.js";
+export type { CloudRange, KeyInfo, WearKitClientOptions } from "./client.js";
