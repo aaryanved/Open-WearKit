@@ -42,3 +42,6 @@ MAINTAINER_TODO.md
 
 # Next.js generated files
 next-env.d.ts
+
+# WearKit Cloud local database (PGlite)
+.data/

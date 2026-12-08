@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "pnpm --filter wearkit build",
-    "test": "pnpm --filter wearkit test",
+    "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
