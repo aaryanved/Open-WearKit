@@ -512,7 +512,7 @@ Requires Node.js 22.12+ and pnpm 10 (`corepack enable`).
 git clone https://github.com/aaryanved/Open-WearKit.git
 cd Open-WearKit
 pnpm install
-pnpm check   # format, lint, build, type check, tests
+pnpm check   # format, build, lint, type check, tests
 ```
 
 The tests need no network or Google account. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full

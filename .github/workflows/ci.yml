@@ -29,8 +29,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm lint
+      # Build first: the example app resolves wearkit's types from the built package.
       - run: pnpm build
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       # Building the example compiles the code that `wearkit init` generates in a real Next.js app.
