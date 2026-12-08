@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a new capability or an improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe what you're building and where WearKit gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like WearKit to do? An example of the API or CLI command you'd want helps.
+    validations:
+      required: true
+  - type: textarea
+    id: provider-support
+    attributes:
+      label: Provider support
+      description: If this needs data or features from the Google Health API (or another provider), link the official documentation that shows it's available.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to open a pull request for this.
