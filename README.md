@@ -42,8 +42,8 @@ const today = await wearkit.getDailySummary();
 <img src="https://<wearkit-cloud>/b/pub_.../steps.svg" alt="Steps today" />
 ```
 
-It runs and is tested locally, but isn't hosted publicly yet. Until then, the SDK below works with
-your own Google credentials.
+It runs and is tested locally, but isn't hosted publicly yet ([setup and deploy guide](apps/cloud/README.md)).
+Until then, the SDK below works with your own Google credentials.
 
 ## Contents
 
