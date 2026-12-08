@@ -25,6 +25,26 @@ today.restingHeartRateBpm.value; // 58
 > complete, and on 2026-12-08 all ten metrics were verified against a live Google account with a
 > Fitbit Air. Until the first release, [use WearKit from source](#using-wearkit-from-source).
 
+## WearKit Cloud (in development)
+
+The goal: sign in with Google once, then use your own wearable data anywhere, with **no Google
+Cloud setup of your own**. WearKit Cloud ([apps/cloud](apps/cloud)) holds the Google connection; you
+get a personal API key and embeddable badges:
+
+```ts
+import { createWearKitClient } from "wearkit";
+
+const wearkit = createWearKitClient({ apiKey: process.env.WEARKIT_API_KEY });
+const today = await wearkit.getDailySummary();
+```
+
+```html
+<img src="https://<wearkit-cloud>/b/pub_.../steps.svg" alt="Steps today" />
+```
+
+It runs and is tested locally, but isn't hosted publicly yet. Until then, the SDK below works with
+your own Google credentials.
+
 ## Contents
 
 - [Why WearKit](#why-wearkit)

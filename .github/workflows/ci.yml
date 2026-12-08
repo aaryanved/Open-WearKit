@@ -37,3 +37,5 @@ jobs:
       # Building the example compiles the code that `wearkit init` generates in a real Next.js app.
       - name: Build example app
         run: pnpm --filter wearkit-example-nextjs-dashboard build
+      - name: Build WearKit Cloud
+        run: pnpm --filter wearkit-cloud build

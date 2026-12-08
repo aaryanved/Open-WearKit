@@ -38,6 +38,13 @@ No version of WearKit has been published yet. The first release is planned as 0.
   conduct.
 - Verified against the live Google Health API with a Fitbit Air.
 
+- WearKit Cloud (`apps/cloud`, in development): sign in with Google once, then read your own data
+  with personal API keys (`/api/v1/*`) or public SVG badges. Keys and sessions are stored hashed,
+  tokens encrypted, and health data isn't stored.
+- `createWearKitClient` reads data from WearKit Cloud with an API key.
+- Sign in with Google Health: `createAuthorization({})` plus `resolveUserId` in
+  `completeAuthorization`.
+
 ### Fixed
 
 - Active Zone Minutes are reported as zero, not "no data", on days the device recorded steps but no
