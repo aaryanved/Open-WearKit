@@ -39,6 +39,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "AGENTS.md",
     "LICENSE",
     "NOTICE"

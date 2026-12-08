@@ -318,3 +318,29 @@ describe("project detection in workspaces", () => {
     expect(result.gitignoreAdded).toEqual([".env.local", ".wearkit/"]);
   });
 });
+
+describe("agent integration", () => {
+  it("installs the WearKit skill in projects that use Claude Code", async () => {
+    const root = await project({
+      "package.json": JSON.stringify({ dependencies: { next: "^16.0.0" } }),
+      "app/page.tsx": "",
+      ".claude/settings.json": "{}",
+    });
+    await main(["init", "--cwd", root, "--no-install", "--json"]);
+    const skill = readFileSync(join(root, ".claude/skills/wearkit/SKILL.md"), "utf8");
+    expect(skill).toMatch(/^---\nname: wearkit\n/);
+    expect((JSON.parse(stdout) as { created: string[] }).created).toContain(
+      ".claude/skills/wearkit/SKILL.md",
+    );
+  });
+
+  it("leaves projects without agent files alone", async () => {
+    const root = await project({
+      "package.json": JSON.stringify({ dependencies: { next: "^16.0.0" } }),
+      "app/page.tsx": "",
+    });
+    await main(["init", "--cwd", root, "--no-install", "--json", "--no-agents"]);
+    expect(existsSync(join(root, ".claude"))).toBe(false);
+    expect(existsSync(join(root, "AGENTS.md"))).toBe(false);
+  });
+});

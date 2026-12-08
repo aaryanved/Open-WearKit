@@ -232,7 +232,8 @@ ${AGENT_SECTION_MARKER}
 ## WearKit (wearable health data)
 
 This project reads wearable data (steps, sleep, heart rate, HRV, calories, exercise) from the Google
-Health API through the \`wearkit\` package. Full agent guide: \`node_modules/wearkit/AGENTS.md\`.
+Health API through the \`wearkit\` package. Read the full agent guide before changing this integration:
+\`node_modules/wearkit/AGENTS.md\`.
 
 - Server-only client and user lookup: \`${files.server}\`. Never import it from client components.${files.route ? `\n- OAuth and JSON routes: \`${files.route}\` (\`/api/wearkit/connect\`, \`/callback\`, \`/status\`, \`/summary\`, \`/disconnect\`).` : ""}${files.page ? `\n- Example dashboard: \`${files.page}\`.` : ""}
 - Read data with \`getWearKit().user(userId).getDailySummary(date?)\`. Every metric is

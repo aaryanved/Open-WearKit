@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, posix, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { generateEncryptionKey } from "../crypto.js";
 import { ALL_METRICS, METRICS, type MetricName } from "../metrics.js";
 import { addMissingEnv, ensureGitIgnored, loadEnv, type EnvEntry } from "./env.js";
@@ -195,6 +196,15 @@ export async function runInit(options: InitOptions, ui: Ui): Promise<InitResult>
         ui.success(`Added a WearKit section to ${name}`);
       }
     }
+    // Projects that already use Claude Code get the WearKit skill.
+    const skillTarget = join(project.root, ".claude", "skills", "wearkit", "SKILL.md");
+    const skillSource = bundledSkillPath();
+    if (existsSync(join(project.root, ".claude")) && !existsSync(skillTarget) && skillSource) {
+      await mkdir(dirname(skillTarget), { recursive: true });
+      await writeFile(skillTarget, readFileSync(skillSource, "utf8"));
+      created.push(".claude/skills/wearkit/SKILL.md");
+      ui.success("Added the WearKit skill to .claude/skills/wearkit/");
+    }
   }
 
   const nextSteps = buildNextSteps(project, mock, redirectUri);
@@ -341,6 +351,15 @@ function buildNextSteps(project: ProjectInfo, mock: boolean, redirectUri: string
   );
   steps.push("Run `npx wearkit doctor` to verify the configuration");
   return steps;
+}
+
+/** The skill file shipped in the package: next to dist/ when built, next to src/ in development. */
+function bundledSkillPath(): string | null {
+  for (const candidate of ["../skills/wearkit/SKILL.md", "../../skills/wearkit/SKILL.md"]) {
+    const path = fileURLToPath(new URL(candidate, import.meta.url));
+    if (existsSync(path)) return path;
+  }
+  return null;
 }
 
 /** An error caused by how the CLI was invoked or where it was run. */
