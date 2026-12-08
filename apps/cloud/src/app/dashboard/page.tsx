@@ -12,6 +12,7 @@ import {
   signOutAction,
 } from "./actions";
 import { KeyForm } from "./key-form";
+import { TopBar } from "../top-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -51,23 +52,24 @@ export default async function Dashboard({
   const tzQuery = timeZone ? `?tz=${encodeURIComponent(timeZone)}` : "";
 
   return (
-    <main>
-      <div className="wrap">
+    <>
+      <TopBar />
+      <main className="page">
         {params.error === "confirm" && (
-          <p className="notice error">Type &quot;delete&quot; to confirm deleting your account.</p>
+          <p className="alert error">Type &quot;delete&quot; to confirm deleting your account.</p>
         )}
-        <h1>Your wearable data</h1>
+        <h1>your wearable data</h1>
         {!day ? (
-          <div className="notice error">
+          <div className="alert error">
             Your Google connection has expired or was removed. While WearKit Cloud is in early
             access, Google requires reconnecting every 7 days.{" "}
-            <a className="button" href="/api/wearkit/signin">
+            <a className="pill" href="/api/wearkit/signin">
               Reconnect
             </a>
           </div>
         ) : (
           <>
-            <p className="muted">
+            <p className="soft">
               Today, {day.date}
               {cloud.wearkit.isMock && " · mock data"}
               {connection?.refreshTokenExpiresAt &&
@@ -106,8 +108,8 @@ export default async function Dashboard({
           </>
         )}
 
-        <h2>API keys</h2>
-        <p className="muted small">
+        <h2>api keys</h2>
+        <p className="soft small">
           For your servers, scripts, and static-site builds. Each key reads only the data you tick,
           and you can revoke it at any time.
         </p>
@@ -117,7 +119,7 @@ export default async function Dashboard({
             <li key={key.id} className="card row">
               <div>
                 <h3>{key.name}</h3>
-                <div className="small muted">
+                <div className="soft small">
                   <code>{key.prefix}…</code> · {key.metrics.join(", ")} ·{" "}
                   {key.lastUsedAt
                     ? `last used ${new Date(key.lastUsedAt).toLocaleDateString("en-US")}`
@@ -126,7 +128,7 @@ export default async function Dashboard({
               </div>
               <form action={revokeKeyAction}>
                 <input type="hidden" name="id" value={key.id} />
-                <button className="button secondary" type="submit">
+                <button className="pill ghost" type="submit">
                   Revoke
                 </button>
               </form>
@@ -134,8 +136,8 @@ export default async function Dashboard({
           ))}
         </ul>
 
-        <h2>Badges for any web page</h2>
-        <p className="muted small">
+        <h2>badges for any web page</h2>
+        <p className="soft small">
           Public images that show today&apos;s value of the metrics you choose. Anyone who has the
           link can see those values, and nothing else. They refresh about every 10 minutes.
         </p>
@@ -158,7 +160,7 @@ export default async function Dashboard({
               </div>
             </fieldset>
             <div>
-              <button className="button" type="submit">
+              <button className="pill" type="submit">
                 Create badges
               </button>
             </div>
@@ -184,7 +186,7 @@ export default async function Dashboard({
               ))}
               <form action={revokeEmbedAction} style={{ marginTop: 12 }}>
                 <input type="hidden" name="token" value={embed.token} />
-                <button className="button secondary" type="submit">
+                <button className="pill ghost" type="submit">
                   Remove these badges
                 </button>
               </form>
@@ -192,10 +194,10 @@ export default async function Dashboard({
           ))}
         </ul>
 
-        <h2>Account</h2>
+        <h2>account</h2>
         <div className="row card">
           <form action={signOutAction}>
-            <button className="button secondary" type="submit">
+            <button className="pill ghost" type="submit">
               Sign out
             </button>
           </form>
@@ -205,13 +207,13 @@ export default async function Dashboard({
               WearKit&apos;s Google access:{" "}
               <input type="text" name="confirm" autoComplete="off" style={{ width: 110 }} />
             </label>
-            <button className="button danger" type="submit">
+            <button className="pill danger" type="submit">
               Delete account
             </button>
           </form>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
 

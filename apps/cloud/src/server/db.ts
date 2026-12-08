@@ -45,6 +45,10 @@ create table if not exists embeds (
   created_at timestamptz not null default now(),
   revoked_at timestamptz
 );
+create table if not exists waitlist (
+  email text primary key,
+  created_at timestamptz not null default now()
+);
 create index if not exists api_keys_account on api_keys(account_id);
 create index if not exists embeds_account on embeds(account_id);
 `;

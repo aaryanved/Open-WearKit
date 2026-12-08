@@ -1,11 +1,14 @@
+import { TopBar } from "../top-bar";
+
 export const metadata = { title: "Privacy · WearKit Cloud" };
 
 export default function Privacy() {
   return (
-    <main>
-      <div className="wrap" style={{ maxWidth: 720 }}>
+    <>
+      <TopBar />
+      <main className="prose">
         <h1>Privacy</h1>
-        <p className="muted">
+        <p className="soft">
           WearKit Cloud lets you use your own wearable data on your own sites. This page explains
           exactly what it stores and shares. The code is open source, so you can check it.
         </p>
@@ -25,6 +28,10 @@ export default function Privacy() {
             read.
           </li>
           <li>Session records so you stay signed in, for up to 30 days.</li>
+          <li>
+            If you join the early-access list: your email address and when you joined, used only to
+            invite you.
+          </li>
         </ul>
         <p>
           We don&apos;t store your health data. It is read from Google when you, your API key, or
@@ -58,7 +65,7 @@ export default function Privacy() {
           project&apos;s{" "}
           <a href="https://github.com/aaryanved/Open-WearKit/security">security policy</a>.
         </p>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

@@ -29,14 +29,14 @@ export function KeyForm({ metrics, origin }: Props) {
           </div>
         </fieldset>
         <div>
-          <button className="button" type="submit" disabled={pending}>
+          <button className="pill" type="submit" disabled={pending}>
             {pending ? "Creating…" : "Create API key"}
           </button>
         </div>
       </form>
-      {state.error && <p className="notice error">{state.error}</p>}
+      {state.error && <p className="alert error">{state.error}</p>}
       {state.key && (
-        <div className="notice secret" role="status">
+        <div className="alert secret" role="status">
           <strong>Copy your key now.</strong> It won&apos;t be shown again. Keep it on your server:
           never put it in browser code or a public repository.
           <pre>{state.key}</pre>
