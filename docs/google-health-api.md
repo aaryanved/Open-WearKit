@@ -79,6 +79,22 @@ Other data types (SpO2, respiratory rate, VO2 max, weight, nutrition, and more) 
 - Subscribers are created per Google Cloud project with project-level credentials (not user tokens),
   so WearKit doesn't create them. See https://developers.google.com/health/webhooks.
 
+## Observed behavior (live API, 2026-12-08)
+
+Verified with a Fitbit Air on a Google account in Testing mode:
+
+- All ten WearKit metrics return data; sleep sessions are `STAGES` type with awake, light, deep, and
+  REM stages, and the stage minutes add up to `minutesAsleep`.
+- `dailyRollUp` omits a day entirely when it has nothing to aggregate. For `active-zone-minutes`
+  this happens on days when no minutes were earned, so WearKit reports zero minutes for a missing
+  day that has step data.
+- Daily rollup windows are returned newest first; WearKit sorts by date.
+- With the default `all-sources` family, steps also arrive from the phone (`HEALTH_KIT` platform,
+  Apple Inc. phone) next to the Fitbit Air (`FITBIT` platform). Rollups de-duplicate them.
+- Some exercise types report no distance or steps (for example `TREADMILL`); those fields are
+  `null`.
+- The token response includes `refresh_token_expires_in` in Testing mode.
+
 ## Not available
 
 - No sandbox or sample data: test with mock mode or a real device.

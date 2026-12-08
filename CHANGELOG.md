@@ -34,3 +34,11 @@ No version of WearKit has been published yet. The first release is planned as 0.
 - Repository foundation: pnpm workspace, strict TypeScript, ESLint, Prettier, Vitest, CI on
   Node.js 22, 24, and 26, Apache License 2.0, contribution guidelines, security policy, and code of
   conduct.
+- Verified against the live Google Health API with a Fitbit Air.
+
+### Fixed
+
+- Active Zone Minutes are reported as zero, not "no data", on days the device recorded steps but no
+  zone minutes were earned (Google omits those days from rollups).
+- `wearkit connect` waits up to 10 minutes for consent, and `doctor` no longer reports the `.env`
+  check twice.

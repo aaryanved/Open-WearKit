@@ -22,9 +22,8 @@ today.restingHeartRateBpm.value; // 58
 ```
 
 > **Project status: pre-release.** WearKit is not on npm yet. The SDK, CLI, and example app are
-> complete and tested against a Google-compatible mock backend that follows the official API schema,
-> but they haven't yet been run against a live Google account. See [Roadmap](#roadmap). Until the
-> first release, [use WearKit from source](#using-wearkit-from-source).
+> complete, and on 2026-12-08 all ten metrics were verified against a live Google account with a
+> Fitbit Air. Until the first release, [use WearKit from source](#using-wearkit-from-source).
 
 ## Contents
 
@@ -234,6 +233,11 @@ no latency guarantee, so WearKit doesn't describe data as real-time. Today's val
 grow during the day. Sleep stages can arrive after the session itself (`isProcessed: false`).
 
 **Dates.** Daily values use the user's local calendar date. Sleep belongs to the date you wake up.
+
+**Sources.** By default, WearKit reads Google's reconciled data from all sources, which can include
+a phone's step counts (for example from Apple Health through the Fitbit app) alongside the
+wearable's. Google de-duplicates them in rollups. To read only wearable data, pass
+`dataSourceFamily: "google-wearables"`.
 
 More detail, with sources: [docs/google-health-api.md](docs/google-health-api.md).
 
@@ -522,6 +526,8 @@ workflow.
 
 **Done**
 
+- Verified against a live Google account with a Fitbit Air (all ten metrics, sleep stages, time
+  series)
 - Google Health API v4 provider: OAuth, token refresh, revocation, identity and account-linking checks
 - Normalized daily summaries, sleep, exercise, and time series for ten metrics
 - Encrypted token storage with a pluggable store
@@ -534,7 +540,6 @@ workflow.
 
 **Next**
 
-- Verify against a live Google account and Fitbit Air, and fix any differences from the documented API
 - First npm release (0.1.0)
 - Ready-made token stores for common databases
 - More normalized metrics already in the API: SpO2, respiratory rate, VO2 max, weight
