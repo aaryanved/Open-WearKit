@@ -1,0 +1,49 @@
+{
+  "name": "wearkit",
+  "version": "0.0.0",
+  "description": "Integrate wearable health data (Google Health API, Fitbit) into your app with a typed TypeScript SDK and an npx setup CLI.",
+  "keywords": [
+    "wearable",
+    "fitbit",
+    "google-health",
+    "health-data",
+    "oauth",
+    "sdk",
+    "cli"
+  ],
+  "author": "Aaryan Ved Bhalla",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aaryanved/Open-WearKit.git",
+    "directory": "packages/wearkit"
+  },
+  "bugs": "https://github.com/aaryanved/Open-WearKit/issues",
+  "homepage": "https://github.com/aaryanved/Open-WearKit#readme",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "vitest": "^5.1.2"
+  }
+}

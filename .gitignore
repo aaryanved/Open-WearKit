@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+.next/
+out/
+
+# Test and coverage output
+coverage/
+
+# Environment and secrets. Never commit real credentials.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# WearKit local token store (development only; contains encrypted OAuth tokens)
+.wearkit/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
