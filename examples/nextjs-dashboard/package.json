@@ -1,0 +1,26 @@
+{
+  "name": "wearkit-example-nextjs-dashboard",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Example: a Next.js dashboard of steps, sleep, and heart rate, built with WearKit.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "wearkit": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

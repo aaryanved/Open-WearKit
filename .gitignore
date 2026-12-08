@@ -39,3 +39,6 @@ packages/wearkit/NOTICE
 
 # Maintainer-only notes, kept out of the public repository
 MAINTAINER_TODO.md
+
+# Next.js generated files
+next-env.d.ts

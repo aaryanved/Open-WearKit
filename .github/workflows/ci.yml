@@ -30,6 +30,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      # Building the example compiles the code that `wearkit init` generates in a real Next.js app.
+      - name: Build example app
+        run: pnpm --filter wearkit-example-nextjs-dashboard build
