@@ -35,7 +35,7 @@ pnpm check
 
 | Command          | What it does                                             |
 | ---------------- | -------------------------------------------------------- |
-| `pnpm check`     | Format check, lint, type check, tests, and build         |
+| `pnpm check`     | Format check, lint, build, type check, and tests         |
 | `pnpm test`      | Run the test suite once                                  |
 | `pnpm typecheck` | Type-check every workspace package                       |
 | `pnpm lint`      | Run ESLint                                               |
