@@ -2,6 +2,7 @@
   "name": "wearkit-monorepo",
   "private": true,
   "description": "Development workspace for WearKit",
+  "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "engines": {

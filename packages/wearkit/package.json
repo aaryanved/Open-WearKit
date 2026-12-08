@@ -2,6 +2,7 @@
   "name": "wearkit",
   "version": "0.0.0",
   "description": "Integrate wearable health data (Google Health API, Fitbit) into your app with a typed TypeScript SDK and an npx setup CLI.",
+  "license": "Apache-2.0",
   "keywords": [
     "wearable",
     "fitbit",
@@ -34,10 +35,13 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsup",
+    "prepack": "cp ../../LICENSE ../../NOTICE .",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

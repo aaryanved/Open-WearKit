@@ -32,3 +32,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# Copied into the package at pack time from the repository root
+packages/wearkit/LICENSE
+packages/wearkit/NOTICE
