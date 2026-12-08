@@ -45,3 +45,17 @@ export type * from "./types.js";
 export type * as GoogleHealth from "./google/types.js";
 
 export { VERSION } from "./version.js";
+export { createRouteHandlers } from "./routes.js";
+export type { RouteHandlerOptions, RouteHandlers } from "./routes.js";
+export {
+  createWebhookHandler,
+  parseWebhookNotifications,
+  verifyWebhookSignature,
+  GOOGLE_WEBHOOK_KEYSET_URL,
+} from "./webhooks.js";
+export type {
+  TinkKeyset,
+  WebhookHandlerOptions,
+  WebhookInterval,
+  WebhookNotification,
+} from "./webhooks.js";
