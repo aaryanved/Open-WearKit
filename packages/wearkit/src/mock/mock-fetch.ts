@@ -392,11 +392,15 @@ class MockData {
       restingBpm: Math.round(55 + random() * 8),
       hrvMs: round(32 + random() * 26, 1),
       deepHrvMs: round(38 + random() * 30, 1),
-      azm: {
-        fatBurn: Math.round(8 + random() * 25),
-        cardio: Math.round(random() * 14),
-        peak: Math.round(random() * 4),
-      },
+      // About one day in five earns no Active Zone Minutes.
+      azm:
+        random() < 0.2
+          ? { fatBurn: 0, cardio: 0, peak: 0 }
+          : {
+              fatBurn: Math.round(8 + random() * 25),
+              cardio: Math.round(random() * 14),
+              peak: Math.round(random() * 4),
+            },
       sleep: { start: sleepStart, end: wake, stages: sleepStages(sleepStart, wake, random) },
       exercise: hasExercise
         ? {
@@ -430,6 +434,8 @@ function dailyValues(dataType: string, day: MockDay, fraction: number): GoogleRo
         },
       };
     case "active-zone-minutes":
+      // Like the real API, days without any Active Zone Minutes have no rollup entry.
+      if (day.azm.fatBurn + day.azm.cardio + day.azm.peak === 0) return null;
       return {
         activeZoneMinutes: {
           sumInFatBurnHeartZone: String(Math.round(day.azm.fatBurn * fraction)),

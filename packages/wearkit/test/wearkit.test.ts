@@ -465,3 +465,40 @@ describe("FileTokenStore", () => {
     expect(await store.get("user/../1")).toBeNull();
   });
 });
+
+describe("Active Zone Minutes on days without any", () => {
+  it("reports zero when Google omits the day but the device recorded steps", async () => {
+    const { wearkit } = setup();
+    await connect(wearkit);
+    const user = wearkit.user("user-1");
+    const days = await user.getDailySummaries({ start: "2026-10-01", end: "2026-11-29" });
+    const raw = await user.raw.dailyRollUp("active-zone-minutes", {
+      range: {
+        start: { date: { year: 2026, month: 10, day: 1 } },
+        end: { date: { year: 2026, month: 11, day: 30 } },
+      },
+      windowSizeDays: 1,
+    });
+    const reported = new Set(
+      (raw.rollupDataPoints ?? []).map(
+        (p) =>
+          `2026-${String(p.civilStartTime?.date?.month).padStart(2, "0")}-${String(p.civilStartTime?.date?.day).padStart(2, "0")}`,
+      ),
+    );
+    const omitted = days.filter((day) => !reported.has(day.date));
+    expect(omitted.length).toBeGreaterThan(0);
+    for (const day of omitted) {
+      expect(day.steps.status).toBe("available");
+      expect(day.activeZoneMinutes).toEqual({
+        status: "available",
+        value: { total: 0, fatBurn: 0, cardio: 0, peak: 0 },
+      });
+    }
+
+    // Without step data for the day, a missing entry stays "no data".
+    const onlyAzm = await user.getDailySummary(omitted[0]?.date, {
+      metrics: ["activeZoneMinutes"],
+    });
+    expect(onlyAzm.activeZoneMinutes).toEqual({ status: "no_data", value: null });
+  });
+});

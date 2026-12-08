@@ -28,6 +28,7 @@ import {
 import type { GoogleDataPoint, GoogleRollupValues } from "./google/types.js";
 import { ALL_METRICS, METRICS, type MetricName } from "./metrics.js";
 import type {
+  ActiveZoneMinutes,
   Connection,
   DailySummary,
   ExerciseSession,
@@ -175,7 +176,7 @@ export class WearKitUser {
       distanceMeters: fromMap(distance, date),
       activeCaloriesKcal: fromMap(activeCalories, date),
       totalCaloriesKcal: fromMap(totalCalories, date),
-      activeZoneMinutes: fromMap(activeZoneMinutes, date),
+      activeZoneMinutes: activeZoneMinutesFor(activeZoneMinutes, steps, date),
       heartRate: fromMap(heartRate, date),
       restingHeartRateBpm: fromMap(resting, date),
       heartRateVariability: fromMap(hrv, date),
@@ -410,6 +411,23 @@ function fromMap<T>(
 ): MetricResult<T> {
   if (values === NOT_AUTHORIZED) return notAuthorized();
   return values.has(date) ? available(values.get(date) as T) : noData();
+}
+
+/**
+ * Google's daily rollup omits Active Zone Minutes for days on which none were earned (observed
+ * against the live API on 2026-12-08), so a missing day is zero when the same day has step data,
+ * which shows the device recorded activity. Without step data it stays "no data".
+ */
+function activeZoneMinutesFor(
+  values: Map<CivilDate, ActiveZoneMinutes> | typeof NOT_AUTHORIZED,
+  steps: Map<CivilDate, number> | typeof NOT_AUTHORIZED,
+  date: CivilDate,
+): MetricResult<ActiveZoneMinutes> {
+  const result = fromMap(values, date);
+  if (result.status === "no_data" && steps !== NOT_AUTHORIZED && steps.has(date)) {
+    return available({ total: 0, fatBurn: 0, cardio: 0, peak: 0 });
+  }
+  return result;
 }
 
 function sleepForDate(
