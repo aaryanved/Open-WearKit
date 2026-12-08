@@ -27,7 +27,7 @@ function field(form: FormData, name: string): string {
 
 async function requireAccount() {
   const session = await currentAccount();
-  if (!session) redirect("/");
+  if (!session) redirect("/signin");
   return session;
 }
 
@@ -81,5 +81,5 @@ export async function deleteAccountAction(form: FormData): Promise<void> {
   await cloud.wearkit.disconnect(accountId);
   await deleteAccount(cloud.db, accountId);
   (await cookies()).delete(SESSION_COOKIE);
-  redirect("/?deleted=1");
+  redirect("/signin?deleted=1");
 }

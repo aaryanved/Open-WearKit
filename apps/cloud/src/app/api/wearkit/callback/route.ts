@@ -17,12 +17,12 @@ export async function GET(request: Request) {
 
   const denied = url.searchParams.get("error");
   if (denied)
-    return back(`/?error=${denied === "access_denied" ? "OAUTH_DENIED" : "OAUTH_FAILED"}`);
+    return back(`/signin?error=${denied === "access_denied" ? "OAUTH_DENIED" : "OAUTH_FAILED"}`);
 
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const expected = readCookie(request, OAUTH_COOKIE);
-  if (!code || !state || !expected) return back("/?error=OAUTH_STATE_INVALID");
+  if (!code || !state || !expected) return back("/signin?error=OAUTH_STATE_INVALID");
 
   const cloud = await getCloud();
   try {
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       `${SESSION_COOKIE}=${session.token}; ${cookieAttributes(request, "/", session.maxAge)}`,
     ]);
   } catch (error) {
-    if (isWearKitError(error)) return back(`/?error=${error.code}`);
+    if (isWearKitError(error)) return back(`/signin?error=${error.code}`);
     throw error;
   }
 }

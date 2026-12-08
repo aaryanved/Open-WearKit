@@ -110,7 +110,7 @@ export function renderBadge(label: string, value: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="20" role="img" aria-label="${esc(label)}: ${esc(value)}">
 <title>${esc(label)}: ${esc(value)}</title>
 <clipPath id="r"><rect width="${total}" height="20" rx="4"/></clipPath>
-<g clip-path="url(#r)"><rect width="${left}" height="20" fill="#1f2328"/><rect x="${left}" width="${right}" height="20" fill="#2da44e"/></g>
+<g clip-path="url(#r)"><rect width="${left}" height="20" fill="#1b2340"/><rect x="${left}" width="${right}" height="20" fill="#d7263d"/></g>
 <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
 <text x="${left / 2}" y="14">${esc(label)}</text><text x="${left + right / 2}" y="14">${esc(value)}</text>
 </g></svg>`;

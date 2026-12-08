@@ -41,6 +41,9 @@ No version of WearKit has been published yet. The first release is planned as 0.
 - WearKit Cloud (`apps/cloud`, in development): sign in with Google once, then read your own data
   with personal API keys (`/api/v1/*`) or public SVG badges. Keys and sessions are stored hashed,
   tokens encrypted, and health data isn't stored.
+- WearKit Cloud design: an ASCII-heart landing page with an early-access list, a matching sign-in
+  page, and a dashboard with day navigation, a seven-day view, API keys, and badges. One token
+  system for both, meeting WCAG AA contrast in light and dark mode.
 - `createWearKitClient` reads data from WearKit Cloud with an API key.
 - Sign in with Google Health: `createAuthorization({})` plus `resolveUserId` in
   `completeAuthorization`.

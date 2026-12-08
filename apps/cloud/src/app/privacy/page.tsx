@@ -1,22 +1,22 @@
-import { TopBar } from "../top-bar";
+import { AppHeader } from "../app-header";
 
-export const metadata = { title: "Privacy · WearKit Cloud" };
+export const metadata = { title: "Privacy · wearkit" };
 
 export default function Privacy() {
   return (
-    <>
-      <TopBar />
-      <main className="prose">
-        <h1>Privacy</h1>
-        <p className="soft">
-          WearKit Cloud lets you use your own wearable data on your own sites. This page explains
-          exactly what it stores and shares. The code is open source, so you can check it.
+    <div className="app">
+      <AppHeader />
+      <main className="main prose">
+        <h1 className="page-title">Privacy</h1>
+        <p className="subtitle">
+          WearKit lets you use your own wearable data on your own sites. This page explains exactly
+          what it stores and shares. The code is open source, so you can check it.
         </p>
         <h2>What we access</h2>
         <p>
-          With your permission on Google&apos;s consent screen, WearKit Cloud reads activity, heart
-          and health metrics, and sleep data from the Google Health API, read-only. You choose which
-          of these to grant, and you can revoke access at any time in your Google account or by
+          With your permission on Google&apos;s consent screen, WearKit reads activity, heart and
+          health metrics, and sleep data from the Google Health API, read-only. You choose which of
+          these to grant, and you can revoke access at any time in your Google account or by
           deleting your WearKit account.
         </p>
         <h2>What we store</h2>
@@ -47,8 +47,7 @@ export default function Privacy() {
         </p>
         <h2>Google API Services User Data Policy</h2>
         <p>
-          WearKit Cloud&apos;s use and transfer of information received from Google APIs adheres to
-          the{" "}
+          WearKit&apos;s use and transfer of information received from Google APIs adheres to the{" "}
           <a href="https://developers.google.com/terms/api-services-user-data-policy">
             Google API Services User Data Policy
           </a>
@@ -66,6 +65,6 @@ export default function Privacy() {
           <a href="https://github.com/aaryanved/Open-WearKit/security">security policy</a>.
         </p>
       </main>
-    </>
+    </div>
   );
 }

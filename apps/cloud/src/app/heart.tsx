@@ -64,7 +64,7 @@ interface Cell {
   dy: number;
 }
 
-export function Heart() {
+export function Heart({ small = false }: { small?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -211,5 +211,5 @@ export function Heart() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="heart" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={small ? "heart small" : "heart"} aria-hidden="true" />;
 }
