@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import {
   addDays,
   isWearKitError,
   METRICS,
   today,
   type DailySummary,
+  type InsightResult,
+  type Insights,
   type MetricResult,
 } from "wearkit";
 import { BADGES } from "@/server/badge";
+import { dashboardInsights } from "@/server/insights";
 import { currentAccount, visitorTimeZone } from "@/server/session";
 import { listApiKeys, listEmbeds } from "@/server/store";
 import { AppHeader } from "../app-header";
@@ -54,6 +57,8 @@ export default async function Dashboard({
       if (!isWearKitError(error, "REAUTHORIZATION_REQUIRED", "NOT_CONNECTED")) throw error;
     }
   }
+  // Insights read 60 days and take seconds, so they stream in after the rest of the page.
+  const insights = week ? dashboardInsights(cloud, accountId, date, timeZone) : null;
   const day = week?.find((summary) => summary.date === date) ?? null;
   const [keys, embeds] = await Promise.all([
     listApiKeys(cloud.db, accountId),
@@ -195,6 +200,11 @@ export default async function Dashboard({
                   </div>
                 ))}
               </div>
+            )}
+            {insights && (
+              <Suspense fallback={<InsightsSection insights={null} />}>
+                <LoadedInsights insights={insights} />
+              </Suspense>
             )}
           </>
         )}
@@ -411,6 +421,210 @@ function Tile<T>({
   );
 }
 
+async function LoadedInsights({
+  insights,
+}: {
+  insights: Promise<Insights | null>;
+}): Promise<ReactNode> {
+  const loaded = await insights;
+  return loaded ? <InsightsSection insights={loaded} /> : null;
+}
+
+const INSIGHT_LABELS = [
+  "Recovery",
+  "Resting heart rate trend",
+  "Training load",
+  "Cardio fitness",
+  "Sleep regularity",
+  "Sleep schedule",
+  "Sleep debt",
+  "Daily heart rhythm",
+  "Walking cadence",
+];
+
+/** The insights, or placeholders while they load (`insights` is null). */
+function InsightsSection({ insights }: { insights: Insights | null }): ReactNode {
+  const ms = (value: number) => Math.round(value);
+  if (!insights) {
+    return (
+      <section className="section" aria-labelledby="insights" aria-busy="true">
+        <h2 className="section-title" id="insights">
+          Insights
+        </h2>
+        <p className="section-note">Comparing today with your last 60 days…</p>
+        <div className="tiles insight-tiles">
+          {INSIGHT_LABELS.map((name) => (
+            <div className="tile" key={name}>
+              <div className="label">{name}</div>
+              <div className="empty">Calculating</div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="section" aria-labelledby="insights">
+      <h2 className="section-title" id="insights">
+        Insights
+      </h2>
+      <p className="section-note">
+        Each one compares you with your own last 60 days. Wellness information, not medical advice.{" "}
+        <a href="https://github.com/aaryanved/Open-WearKit/blob/main/docs/insights.md">
+          How these work
+        </a>
+      </p>
+      <div className="tiles insight-tiles">
+        <InsightTile
+          label="Recovery"
+          result={insights.readiness}
+          value={(v) => ({ low: "Low", normal: "Normal", high: "High" })[v.state]}
+          words
+          attention={(v) => v.state === "low"}
+          detail={(v) =>
+            [
+              v.heartRateVariability &&
+                `HRV ${ms(v.heartRateVariability.sevenDayAverageMs)} ms ${compared(v.heartRateVariability.state)}`,
+              v.restingHeartRate &&
+                `resting ${v.restingHeartRate.bpm} bpm ${compared(v.restingHeartRate.state)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          }
+        />
+        <InsightTile
+          label="Resting heart rate trend"
+          result={insights.restingHeartRateAlert}
+          value={(v) => ({ none: "Steady", watch: "Rising", alert: "Elevated" })[v.level]}
+          words
+          attention={(v) => v.level !== "none"}
+          detail={(v) =>
+            `${v.bpm} bpm, usually ${Math.round(v.baselineBpm)}` +
+            (v.elevatedDays > 1 ? ` · ${v.elevatedDays} days high` : "")
+          }
+        />
+        <InsightTile
+          label="Training load"
+          result={insights.trainingLoad}
+          value={(v) =>
+            ({ below_usual: "Lighter", usual: "Usual", above_usual: "Heavier" })[v.status]
+          }
+          words
+          detail={(v) =>
+            `this week ${Math.round(v.acuteLoad)} · usual ${Math.round(v.chronicLoad)} · form ${v.form > 0 ? "+" : ""}${Math.round(v.form)}`
+          }
+        />
+        <InsightTile
+          label="Cardio fitness"
+          result={insights.cardioFitness}
+          value={(v) => v.mlPerKgPerMin.toFixed(1)}
+          unit="VO2 max"
+          detail={(v) =>
+            v.changeSinceMonthAgo === null
+              ? v.fitnessLevel && fitnessLevel(v.fitnessLevel)
+              : `${v.changeSinceMonthAgo >= 0 ? "+" : ""}${v.changeSinceMonthAgo.toFixed(1)} in a month`
+          }
+        />
+        <InsightTile
+          label="Sleep regularity"
+          result={insights.sleepRegularity}
+          value={(v) => String(Math.round(v.index))}
+          unit="/ 100"
+          detail={(v) => `same sleep and wake times, over ${v.daysCompared + 1} days`}
+        />
+        <InsightTile
+          label="Sleep schedule"
+          result={insights.sleepTiming}
+          value={(v) => v.averageBedtime}
+          unit="bedtime"
+          detail={(v) =>
+            `up at ${v.averageWakeTime} · ` +
+            (v.socialJetlagMinutes === null
+              ? `bedtime varies ±${v.bedtimeVariabilityMinutes} min`
+              : `weekends ${Math.abs(v.socialJetlagMinutes)} min ${v.socialJetlagMinutes >= 0 ? "later" : "earlier"}`)
+          }
+        />
+        <InsightTile
+          label="Sleep debt"
+          result={insights.sleepDebt}
+          value={(v) => hours(v.debtMinutes)}
+          attention={(v) => v.debtMinutes >= 300}
+          detail={(v) => `last ${v.nights} nights, against ${hours(v.needMinutes)} a night`}
+        />
+        <InsightTile
+          label="Daily heart rhythm"
+          result={insights.heartRateRhythm}
+          value={(v) => `±${Math.round(v.amplitudeBpm)}`}
+          unit="bpm"
+          detail={(v) => `highest near ${v.peakTime}, lowest near ${v.lowTime}`}
+        />
+        <InsightTile
+          label="Walking cadence"
+          result={insights.cadence}
+          value={(v) => String(v.peakThirtyMinutes)}
+          unit="steps/min"
+          detail={(v) => `best 30 minutes · ${v.moderateMinutes + v.vigorousMinutes} brisk minutes`}
+        />
+      </div>
+    </section>
+  );
+}
+
+function InsightTile<T>({
+  label: name,
+  result,
+  value,
+  unit,
+  detail,
+  words,
+  attention,
+}: {
+  label: string;
+  result: InsightResult<T>;
+  value: (value: T) => string;
+  unit?: string;
+  detail?: (value: T) => string | null;
+  /** The value is a word, not a number. */
+  words?: boolean;
+  /** Draw the value in red. */
+  attention?: (value: T) => boolean;
+}): ReactNode {
+  if (result.status !== "available") {
+    return (
+      <div className="tile">
+        <div className="label">{name}</div>
+        <div className="empty">
+          {result.status === "calibrating"
+            ? `Learning your normal: ${result.daysAvailable} of ${result.daysRequired} days`
+            : result.status === "no_data"
+              ? "No data yet"
+              : "Not shared"}
+        </div>
+      </div>
+    );
+  }
+  const classes = ["value", words && "word", attention?.(result.value) && "attention"];
+  const note = detail?.(result.value);
+  return (
+    <div className="tile">
+      <div className="label">{name}</div>
+      <div className={classes.filter(Boolean).join(" ")}>
+        {value(result.value)}
+        {unit && <span className="unit">{unit}</span>}
+      </div>
+      {note && <div className="detail">{note}</div>}
+    </div>
+  );
+}
+
+function compared(state: "below" | "within" | "above"): string {
+  return { below: "below normal", within: "normal", above: "above normal" }[state];
+}
+
+function fitnessLevel(level: string): string {
+  return level.replace("_", " ").replace(/^./, (first) => first.toUpperCase());
+}
+
 function WeekChart({
   title,
   week,
@@ -478,6 +692,7 @@ const LABELS: Record<string, string> = {
   heartRateVariability: "HRV",
   sleep: "Sleep",
   exercise: "Workouts",
+  vo2Max: "Cardio fitness",
 };
 
 function label(metric: string): string {

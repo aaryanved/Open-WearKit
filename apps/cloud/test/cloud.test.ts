@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createWearKit, createWearKitClient } from "wearkit";
 import { handleApiRequest, resetApiState } from "@/server/api";
 import { handleBadgeRequest } from "@/server/badge";
+import { dashboardInsights, forgetInsights } from "@/server/insights";
 import type { Cloud } from "@/server/context";
 import { openDb, type Db } from "@/server/db";
 import {
@@ -107,6 +108,13 @@ describe("API keys", () => {
       await wearkit.getDailySummaries({ start: "2026-12-01", end: "2026-12-06" }),
     ).toHaveLength(6);
     expect((await wearkit.getSleep({ start: "2026-12-01", end: "2026-12-06" })).length).toBe(6);
+
+    const insights = await wearkit.getInsights("2026-12-06");
+    expect(insights.date).toBe("2026-12-06");
+    expect(insights.sleepRegularity.status).toBe("available");
+    expect(insights.sleepDebt.status).toBe("available");
+    expect(insights.readiness.status).toBe("not_authorized");
+    expect(insights.heartRateRhythm.status).toBe("not_authorized");
   });
 
   it("enforce the key's metrics, range limits, and revocation", async () => {
@@ -217,5 +225,20 @@ describe("account deletion", () => {
     for (const table of ["accounts", "connections", "sessions", "api_keys", "embeds"]) {
       expect(await db.query(`select 1 from ${table}`), table).toEqual([]);
     }
+  });
+});
+
+describe("dashboard insights", () => {
+  it("are computed once per account and day, and forgotten on request", async () => {
+    const accountId = await signIn();
+    const first = dashboardInsights(cloud, accountId, "2026-12-06", "UTC", NOW);
+    expect(dashboardInsights(cloud, accountId, "2026-12-06", "UTC", NOW)).toBe(first);
+    const insights = await first;
+    expect(insights?.date).toBe("2026-12-06");
+    expect(insights?.readiness.status).toBe("available");
+
+    forgetInsights(accountId);
+    expect(dashboardInsights(cloud, accountId, "2026-12-06", "UTC", NOW)).not.toBe(first);
+    expect(await dashboardInsights(cloud, "nobody", "2026-12-06", "UTC", NOW)).toBeNull();
   });
 });

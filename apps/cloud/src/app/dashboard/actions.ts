@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { forgetInsights } from "@/server/insights";
 import { currentAccount, SESSION_COOKIE } from "@/server/session";
 import {
   createApiKey,
@@ -80,6 +81,7 @@ export async function deleteAccountAction(form: FormData): Promise<void> {
   const { cloud, accountId } = await requireAccount();
   await cloud.wearkit.disconnect(accountId);
   await deleteAccount(cloud.db, accountId);
+  forgetInsights(accountId);
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/signin?deleted=1");
 }

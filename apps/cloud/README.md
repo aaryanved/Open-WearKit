@@ -9,16 +9,16 @@ Google tokens are encrypted by the SDK, and API keys and sessions are stored onl
 
 ## Pages and routes
 
-| Path                                                 | What it is                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| `/`                                                  | Landing page: ASCII heart, early-access sign-up                          |
-| `/signin`                                            | Sign in with Google (one consent screen signs in and shares health data) |
-| `/dashboard`                                         | Today's metrics, a seven-day view, API keys, badges, account             |
-| `/privacy`                                           | What is stored and shared                                                |
-| `POST /api/subscribe`                                | Early-access sign-up (email only; rate limited; honeypot for bots)       |
-| `GET /api/wearkit/signin`, `/api/wearkit/callback`   | Google OAuth                                                             |
-| `GET /api/v1/{me,summary,summaries,sleep,exercises}` | API for personal keys (`Authorization: Bearer wk_...`)                   |
-| `GET /b/{token}/{metric}.svg`                        | Public badge images, cached for 10 minutes                               |
+| Path                                                          | What it is                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `/`                                                           | Landing page: ASCII heart, early-access sign-up                          |
+| `/signin`                                                     | Sign in with Google (one consent screen signs in and shares health data) |
+| `/dashboard`                                                  | Today's metrics, a seven-day view, API keys, badges, account             |
+| `/privacy`                                                    | What is stored and shared                                                |
+| `POST /api/subscribe`                                         | Early-access sign-up (email only; rate limited; honeypot for bots)       |
+| `GET /api/wearkit/signin`, `/api/wearkit/callback`            | Google OAuth                                                             |
+| `GET /api/v1/{me,summary,summaries,sleep,exercises,insights}` | API for personal keys (`Authorization: Bearer wk_...`)                   |
+| `GET /b/{token}/{metric}.svg`                                 | Public badge images, cached for 10 minutes                               |
 
 ## Run it locally
 

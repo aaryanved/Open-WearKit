@@ -24,6 +24,7 @@ const SUMMARY_FIELDS = [
   "heartRateVariability",
   "sleep",
   "exercises",
+  "vo2Max",
 ];
 const STATUSES = new Set(["available", "no_data", "not_authorized"]);
 
@@ -143,6 +144,17 @@ await check("exercises for the week", async () => {
   const sessions = await client.getExercises(week);
   expect(Array.isArray(sessions), "not a list");
   return `${sessions.length} sessions`;
+});
+await check("insights for today", async () => {
+  const insights = await client.getInsights();
+  expect(insights.date === end, `expected date ${end}, got ${insights.date}`);
+  const kinds = new Set(["available", "calibrating", "no_data", "not_authorized"]);
+  const entries = Object.entries(insights).filter(([key, value]) => key !== "date" && value);
+  for (const [key, value] of entries) {
+    expect(kinds.has(value.status), `${key} has no valid status`);
+  }
+  const ready = entries.filter(([, value]) => value.status === "available").length;
+  return `${ready} of ${entries.length} available`;
 });
 await check("more than 31 days is refused", () =>
   expectError(

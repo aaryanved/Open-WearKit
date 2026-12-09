@@ -528,6 +528,10 @@ a {
   gap: 10px;
   margin-top: 20px;
 }
+/* Nine insights fit a three-column grid with no leftover tile. */
+.insight-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
 .tile {
   background: var(--surface);
   border-radius: var(--radius);
@@ -543,6 +547,13 @@ a {
   font: 500 28px/1.1 var(--mono);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+.tile .value.word {
+  font: 600 24px/1.15 var(--sans);
+  letter-spacing: -0.015em;
+}
+.tile .value.attention {
+  color: var(--red);
 }
 .tile .unit {
   margin-left: 4px;

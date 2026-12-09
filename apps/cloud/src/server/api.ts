@@ -10,6 +10,7 @@
  * | GET /api/v1/summaries?start=&end= | DailySummary[] for up to 31 days |
  * | GET /api/v1/sleep?start=&end= | SleepSession[] (key needs "sleep") |
  * | GET /api/v1/exercises?start=&end= | ExerciseSession[] (key needs "exercise") |
+ * | GET /api/v1/insights?date=YYYY-MM-DD&tz=Area/City | Insights from the key's metrics (default: today) |
  *
  * Keys are secret: use them from servers, scripts, and build steps, never in browser code. For
  * public web pages, use embed badges instead.
@@ -92,11 +93,20 @@ export async function handleApiRequest(
         requireMetric(key.metrics, "exercise");
         body = await user.getExercises(range(url));
         break;
+      case "insights": {
+        const zone = timeZone(url);
+        body = await user.getInsights({
+          date: url.searchParams.get("date") ?? today(zone),
+          metrics: key.metrics,
+          ...(zone ? { timeZone: zone } : {}),
+        });
+        break;
+      }
       default:
         return error(
           404,
           "NOT_FOUND",
-          "Unknown endpoint. See /api/v1/me, summary, summaries, sleep, exercises.",
+          "Unknown endpoint. See /api/v1/me, summary, summaries, sleep, exercises, insights.",
         );
     }
     const text = JSON.stringify(body);
