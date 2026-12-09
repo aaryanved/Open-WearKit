@@ -45,3 +45,6 @@ next-env.d.ts
 
 # WearKit Cloud local database (PGlite)
 .data/
+
+# Vercel project link (local)
+.vercel/
