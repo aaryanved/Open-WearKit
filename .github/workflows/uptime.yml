@@ -1,0 +1,35 @@
+name: Uptime
+
+# Checks the live WearKit Cloud every two hours. GitHub emails a failed scheduled run to the
+# maintainer, which makes this a free outage alert.
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check wearkit.bhalla.info
+        env:
+          SITE: https://wearkit.bhalla.info
+        run: |
+          failed=0
+          check() {
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SITE$1" || true)
+            if [ "$code" = "$2" ]; then
+              echo "ok    $1 -> $code"
+            else
+              echo "FAIL  $1 -> $code (expected $2)"
+              failed=1
+            fi
+          }
+          check / 200
+          check /signin 200
+          check /api/health 200
+          check /api/v1/me 401
+          exit $failed

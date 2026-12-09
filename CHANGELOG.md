@@ -8,6 +8,18 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
+### Changed
+
+- `getInsights` takes each day's heart rate range from the hourly series it already reads, instead
+  of Google's daily heart rate rollup, which took seconds per request. Insights now take about 3 to
+  4 seconds instead of 7 to 20.
+- Mock mode walks in bursts of about 110 steps a minute, so walking cadence looks realistic.
+
+### Added
+
+- WearKit Cloud: `GET /api/health`, and an uptime check every two hours in GitHub Actions.
+- Releases are published from GitHub Actions with npm trusted publishing and provenance.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

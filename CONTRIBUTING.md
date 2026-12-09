@@ -126,7 +126,11 @@ Reviewers may ask for changes. That's a normal part of the process, not a reject
 
 WearKit follows [Semantic Versioning](https://semver.org/). Until 1.0.0, minor versions may contain
 breaking changes; these are always listed in the changelog. Releases are made by the maintainer.
-Nothing is published to npm automatically.
+
+To release, the maintainer bumps the version in `packages/wearkit/package.json`, dates the changelog
+entry, and pushes a matching tag (`v1.2.3`). The [release workflow](.github/workflows/release.yml)
+then checks, tests, and publishes the package with npm trusted publishing: no npm token exists
+anywhere, and npm records which workflow built each version. Only a maintainer can push tags.
 
 ## License
 
