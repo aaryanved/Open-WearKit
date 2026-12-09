@@ -76,3 +76,11 @@ pnpm --filter wearkit-cloud test
 ```
 
 They run against an in-memory PGlite database and WearKit's mock Google backend.
+
+To check a running deployment end to end, create an API key in its dashboard and run the smoke test.
+It calls every `/api/v1` route over HTTP through the SDK client, checks the error cases, and prints
+pass or fail with counts, never health values:
+
+```bash
+WEARKIT_API_URL=https://wearkit.example WEARKIT_API_KEY=wk_... pnpm --filter wearkit-cloud smoke
+```

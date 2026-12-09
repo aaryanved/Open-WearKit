@@ -11,6 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "smoke": "node scripts/smoke.js",
     "waitlist": "node scripts/waitlist.js"
   },
   "dependencies": {
