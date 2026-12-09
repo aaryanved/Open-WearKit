@@ -22,7 +22,8 @@ export type MetricName =
   | "restingHeartRate"
   | "heartRateVariability"
   | "sleep"
-  | "exercise";
+  | "exercise"
+  | "vo2Max";
 
 export interface MetricDefinition {
   /** The Google Health API data types this metric reads. */
@@ -83,6 +84,11 @@ export const METRICS: Readonly<Record<MetricName, MetricDefinition>> = {
     dataTypes: ["exercise"],
     scope: GOOGLE_HEALTH_SCOPES.activityAndFitness,
     description: "Exercise sessions with type, duration, and summary metrics.",
+  },
+  vo2Max: {
+    dataTypes: ["daily-vo2-max"],
+    scope: GOOGLE_HEALTH_SCOPES.activityAndFitness,
+    description: "Cardio fitness (VO2 max) as estimated by Google, in ml/kg/min.",
   },
 };
 

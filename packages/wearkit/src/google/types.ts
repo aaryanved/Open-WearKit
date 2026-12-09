@@ -82,6 +82,14 @@ export interface GoogleDailyRestingHeartRate {
   dailyRestingHeartRateMetadata?: { calculationMethod?: string };
 }
 
+export interface GoogleDailyVo2Max {
+  date?: GoogleDate;
+  vo2Max?: number;
+  cardioFitnessLevel?: string;
+  estimated?: boolean;
+  vo2MaxCovariance?: number;
+}
+
 export interface GoogleDailyHeartRateVariability {
   date?: GoogleDate;
   averageHeartRateVariabilityMilliseconds?: number;
@@ -168,6 +176,7 @@ export interface GoogleDataPoint {
   heartRate?: GoogleHeartRate;
   dailyRestingHeartRate?: GoogleDailyRestingHeartRate;
   dailyHeartRateVariability?: GoogleDailyHeartRateVariability;
+  dailyVo2Max?: GoogleDailyVo2Max;
   sleep?: GoogleSleep;
   exercise?: GoogleExercise;
   [dataType: string]: unknown;

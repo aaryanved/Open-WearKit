@@ -62,7 +62,7 @@ describe("connecting an account", () => {
       connectedAt: new Date(NOW).toISOString(),
       refreshTokenExpiresAt: null,
     });
-    expect(connection.metrics).toHaveLength(10);
+    expect(connection.metrics).toHaveLength(11);
     const stored = await store.get("user-1");
     expect(stored).toMatch(/^wk1\./);
     expect(stored).not.toContain("wearkit-mock");
@@ -130,8 +130,13 @@ describe("connecting an account", () => {
       "totalCalories",
       "activeZoneMinutes",
       "exercise",
+      "vo2Max",
     ]);
     const summary = await wearkit.user("u").getDailySummary("2026-12-06");
+    expect(summary.vo2Max).toMatchObject({
+      status: "available",
+      value: { estimated: false },
+    });
     expect(summary.steps.status).toBe("available");
     expect(summary.sleep.status).toBe("not_authorized");
   });

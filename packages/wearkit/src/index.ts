@@ -21,8 +21,15 @@ export type {
   GoogleCredentials,
   WearKitConfig,
 } from "./wearkit.js";
-export { WearKitUser, MAX_RANGE_DAYS } from "./user.js";
-export type { DailySummaryOptions, DateRange, SeriesMetric, TimeSeriesOptions } from "./user.js";
+export { WearKitUser, MAX_RANGE_DAYS, INSIGHT_HISTORY_DAYS } from "./user.js";
+export type {
+  DailySummaryOptions,
+  DateRange,
+  InsightsOptions,
+  SeriesMetric,
+  TimeSeriesOptions,
+} from "./user.js";
+export * from "./insights/index.js";
 export { WearKitError, isWearKitError } from "./errors.js";
 export type { WearKitErrorCode, WearKitErrorDetails } from "./errors.js";
 export { FileTokenStore, MemoryTokenStore } from "./token-store.js";

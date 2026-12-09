@@ -36,6 +36,7 @@ import { createWearKitClient } from "wearkit";
 
 const wearkit = createWearKitClient({ apiKey: process.env.WEARKIT_API_KEY });
 const today = await wearkit.getDailySummary();
+const insights = await wearkit.getInsights(); // recovery, training load, sleep regularity, ...
 ```
 
 ```html
@@ -52,6 +53,7 @@ Until then, the SDK below works with your own Google credentials.
 - [Quick start](#quick-start)
 - [Reading data](#reading-data)
 - [Supported data](#supported-data)
+- [Insights](#insights)
 - [Authentication](#authentication)
 - [Framework integration](#framework-integration)
 - [CLI reference](#cli-reference)
@@ -228,18 +230,19 @@ with the same retries and error handling.
 
 ## Supported data
 
-| Metric                 | `DailySummary` field   | Value                                | Google data type               | Scope                             |
-| ---------------------- | ---------------------- | ------------------------------------ | ------------------------------ | --------------------------------- |
-| Steps                  | `steps`                | count                                | `steps`                        | `activity_and_fitness`            |
-| Distance               | `distanceMeters`       | meters                               | `distance`                     | `activity_and_fitness`            |
-| Active calories        | `activeCaloriesKcal`   | kcal, excluding basal                | `active-energy-burned`         | `activity_and_fitness`            |
-| Total calories         | `totalCaloriesKcal`    | kcal, including basal                | `total-calories`               | `activity_and_fitness`            |
-| Active Zone Minutes    | `activeZoneMinutes`    | `{ total, fatBurn, cardio, peak }`   | `active-zone-minutes`          | `activity_and_fitness`            |
-| Heart rate             | `heartRate`            | `{ averageBpm, minBpm, maxBpm }`     | `heart-rate`                   | `health_metrics_and_measurements` |
-| Resting heart rate     | `restingHeartRateBpm`  | bpm                                  | `daily-resting-heart-rate`     | `health_metrics_and_measurements` |
-| Heart rate variability | `heartRateVariability` | `{ averageMs, deepSleepMs }` (RMSSD) | `daily-heart-rate-variability` | `health_metrics_and_measurements` |
-| Sleep and stages       | `sleep`                | `SleepSession`                       | `sleep`                        | `sleep`                           |
-| Exercise               | `exercises`            | `ExerciseSession[]`                  | `exercise`                     | `activity_and_fitness`            |
+| Metric                 | `DailySummary` field   | Value                                        | Google data type               | Scope                             |
+| ---------------------- | ---------------------- | -------------------------------------------- | ------------------------------ | --------------------------------- |
+| Steps                  | `steps`                | count                                        | `steps`                        | `activity_and_fitness`            |
+| Distance               | `distanceMeters`       | meters                                       | `distance`                     | `activity_and_fitness`            |
+| Active calories        | `activeCaloriesKcal`   | kcal, excluding basal                        | `active-energy-burned`         | `activity_and_fitness`            |
+| Total calories         | `totalCaloriesKcal`    | kcal, including basal                        | `total-calories`               | `activity_and_fitness`            |
+| Active Zone Minutes    | `activeZoneMinutes`    | `{ total, fatBurn, cardio, peak }`           | `active-zone-minutes`          | `activity_and_fitness`            |
+| Heart rate             | `heartRate`            | `{ averageBpm, minBpm, maxBpm }`             | `heart-rate`                   | `health_metrics_and_measurements` |
+| Resting heart rate     | `restingHeartRateBpm`  | bpm                                          | `daily-resting-heart-rate`     | `health_metrics_and_measurements` |
+| Heart rate variability | `heartRateVariability` | `{ averageMs, deepSleepMs }` (RMSSD)         | `daily-heart-rate-variability` | `health_metrics_and_measurements` |
+| Sleep and stages       | `sleep`                | `SleepSession`                               | `sleep`                        | `sleep`                           |
+| Exercise               | `exercises`            | `ExerciseSession[]`                          | `exercise`                     | `activity_and_fitness`            |
+| Cardio fitness         | `vo2Max`               | `{ mlPerKgPerMin, fitnessLevel, estimated }` | `daily-vo2-max`                | `activity_and_fitness`            |
 
 All scopes are read-only (`https://www.googleapis.com/auth/googlehealth.<scope>.readonly`), and
 WearKit requests only those needed for the metrics you configure.
@@ -260,6 +263,36 @@ wearable's. Google de-duplicates them in rollups. To read only wearable data, pa
 `dataSourceFamily: "google-wearables"`.
 
 More detail, with sources: [docs/google-health-api.md](docs/google-health-api.md).
+
+## Insights
+
+Insights turn the raw numbers into context by comparing a person with their own history:
+
+```ts
+const insights = await user.getInsights(); // or getInsights({ date, age, maxHeartRate })
+
+if (insights.readiness.status === "available") {
+  console.log(insights.readiness.value.state); // "low" | "normal" | "high"
+}
+```
+
+| Insight                 | What it tells you                                                       | Based on                                |
+| ----------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
+| `readiness`             | Recovery: HRV, resting heart rate, and sleep against your normal ranges | HRV-guided training (Plews, AIS)        |
+| `restingHeartRateAlert` | A sustained rise in resting heart rate                                  | CUSUM; smartwatch illness studies       |
+| `trainingLoad`          | Fatigue, fitness, and form from workout heart rate                      | Banister's fitness-fatigue model, TRIMP |
+| `cardioFitness`         | Google's VO2 max and its change over a month                            | Google's estimate                       |
+| `sleepRegularity`       | How consistent sleep and wake times are, -100 to 100                    | Sleep Regularity Index (Phillips 2017)  |
+| `sleepTiming`           | Average bedtime and wake time, consistency, and social jetlag           | Wittmann 2006                           |
+| `sleepDebt`             | Sleep owed over the last 14 nights                                      | Need from free nights                   |
+| `heartRateRhythm`       | The daily heart rate curve: average, swing, and when it peaks           | 24-hour cosinor fit                     |
+| `cadence`               | Steps per minute, and minutes at moderate and vigorous walking pace     | Tudor-Locke cadence thresholds          |
+| `steps`                 | Daily steps against the evidence for your age (with `age`)              | Paluch 2022                             |
+
+Each insight is `available`, `calibrating` (not enough history yet, with how many days it has and
+needs), `no_data`, or `not_authorized`. `computeInsights` calculates them from data you already have,
+without requests. Insights are wellness information, not medical advice. How each one works, with
+sources: [docs/insights.md](docs/insights.md).
 
 ## Authentication
 
@@ -547,6 +580,9 @@ workflow.
 **Done**
 
 - First npm release (0.1.0)
+- Insights: recovery, resting heart rate trend, training load, sleep regularity, timing and debt,
+  daily heart rhythm, walking cadence, and step targets
+- Cardio fitness (VO2 max) from Google
 - Verified against a live Google account with a Fitbit Air (all ten metrics, sleep stages, time
   series)
 - Google Health API v4 provider: OAuth, token refresh, revocation, identity and account-linking checks
@@ -562,7 +598,7 @@ workflow.
 **Next**
 
 - Ready-made token stores for common databases
-- More normalized metrics already in the API: SpO2, respiratory rate, VO2 max, weight
+- More normalized metrics already in the API: SpO2, respiratory rate, weight
 
 **Exploring**
 

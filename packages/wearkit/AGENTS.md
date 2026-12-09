@@ -60,7 +60,20 @@ const hr = await user.getHeartRateSeries({
   intervalMinutes: 15,
 }); // ≤ 14 days
 const steps = await user.getTimeSeries("steps", { start, end, intervalMinutes: 60 }); // steps | distance | activeCalories, ≤ 90 days
+const insights = await user.getInsights({ date, age }); // derived insights; ~15 requests, cache it
 ```
+
+### Insights
+
+`getInsights()` returns derived insights that compare the user with their own last 60 days:
+`readiness` (`state`: `"low" | "normal" | "high"`, with HRV, resting heart rate, and sleep parts),
+`restingHeartRateAlert` (`level`: `"none" | "watch" | "alert"`), `trainingLoad` (`acuteLoad`,
+`chronicLoad`, `form`, `status`), `cardioFitness`, `sleepRegularity` (`index`, -100 to 100),
+`sleepTiming`, `sleepDebt`, `heartRateRhythm`, `cadence`, and `steps` (only with `age`). Each is an
+`InsightResult`: `available`, `calibrating` (with `daysAvailable` and `daysRequired`), `no_data`, or
+`not_authorized`. Show `calibrating` as "learning your normal", not as an error. Present insights as
+wellness information, never as a diagnosis. `computeInsights({ days, ... })` computes them from
+data you already fetched. Methods: https://github.com/aaryanved/Open-WearKit/blob/main/docs/insights.md
 
 ### Every metric has a status
 
@@ -88,6 +101,7 @@ Render all three states. Never show `no_data` as `0`.
 | `heartRateVariability` | `{ averageMs, deepSleepMs \| null }`                 | ms (RMSSD during sleep) |
 | `sleep`                | `SleepSession` (the main sleep that ended on `date`) | see below               |
 | `exercises`            | `ExerciseSession[]` that started on `date`           | see below               |
+| `vo2Max`               | `{ mlPerKgPerMin, fitnessLevel \| null, estimated }` | Google's VO2 max        |
 
 `SleepSession`: `start`, `end` (RFC 3339), `date`, `type` (`"stages"` \| `"classic"` \| `"unknown"`),
 `isMainSleep`, `isNap`, `isProcessed`, `minutesAsleep`, `minutesAwake`, `minutesInBed`,

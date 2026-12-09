@@ -69,6 +69,41 @@ export function civilDateOf(instant: Date, timeZone?: string): CivilDate {
   }
 }
 
+/** The instant local midnight starts `date` in a time zone, in epoch milliseconds. */
+export function startOfDay(date: CivilDate, timeZone?: string): number {
+  const guess = toUtcMs(date);
+  let instant = guess - zoneOffsetMs(guess, timeZone);
+  // A second pass settles dates where the offset changes (daylight saving).
+  instant = guess - zoneOffsetMs(instant, timeZone);
+  return instant;
+}
+
+/** How far local time is ahead of UTC at an instant, in milliseconds. */
+function zoneOffsetMs(instant: number, timeZone?: string): number {
+  const parts: Record<string, number> = {};
+  for (const part of new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(instant)) {
+    if (part.type !== "literal") parts[part.type] = Number(part.value);
+  }
+  const local = Date.UTC(
+    parts.year ?? 1970,
+    (parts.month ?? 1) - 1,
+    parts.day ?? 1,
+    parts.hour ?? 0,
+    parts.minute ?? 0,
+    parts.second ?? 0,
+  );
+  return local - Math.floor(instant / 1000) * 1000;
+}
+
 /** Splits an inclusive date range into consecutive inclusive chunks of at most `maxDays` days. */
 export function chunkDateRange(
   start: CivilDate,

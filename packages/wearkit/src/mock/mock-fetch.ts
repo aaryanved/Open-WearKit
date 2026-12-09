@@ -34,6 +34,7 @@ const DATA_TYPE_SCOPES: Record<string, string> = {
   "heart-rate": GOOGLE_HEALTH_SCOPES.healthMetrics,
   "daily-resting-heart-rate": GOOGLE_HEALTH_SCOPES.healthMetrics,
   "daily-heart-rate-variability": GOOGLE_HEALTH_SCOPES.healthMetrics,
+  "daily-vo2-max": GOOGLE_HEALTH_SCOPES.activityAndFitness,
   sleep: GOOGLE_HEALTH_SCOPES.sleep,
 };
 
@@ -302,6 +303,20 @@ class MockData {
             deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds: day.deepHrvMs,
           },
         };
+      case "daily-vo2-max": {
+        if (day.sleep.end > this.#now) return null;
+        // Derived from resting heart rate (Uth et al., 2004), so the mock stays deterministic.
+        const value = Math.round((15.3 * 190 * 10) / day.restingBpm) / 10;
+        return {
+          dataSource,
+          dailyVo2Max: {
+            date: civilToGoogleDate(date),
+            vo2Max: value,
+            cardioFitnessLevel: value >= 50 ? "EXCELLENT" : value >= 46 ? "VERY_GOOD" : "GOOD",
+            estimated: false,
+          },
+        };
+      }
       case "sleep":
         if (day.sleep.end > this.#now) return null;
         return { dataPointName: name, dataSource, sleep: mockSleep(day) };

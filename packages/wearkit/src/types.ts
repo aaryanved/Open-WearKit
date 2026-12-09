@@ -28,6 +28,18 @@ export interface HeartRateSummary {
   maxBpm: number;
 }
 
+/** Google's cardio fitness level for a VO2 max value. */
+export type CardioFitnessLevel = "poor" | "fair" | "average" | "good" | "very_good" | "excellent";
+
+export interface Vo2Max {
+  /** VO2 max in ml of oxygen per kg of body weight per minute. */
+  mlPerKgPerMin: number;
+  /** Google's fitness level for this value, when provided. */
+  fitnessLevel: CardioFitnessLevel | null;
+  /** `true` when Google's confidence has dropped enough that it marks the value as an estimate. */
+  estimated: boolean;
+}
+
 export interface HeartRateVariability {
   /** Average RMSSD during sleep, in milliseconds. */
   averageMs: number;
@@ -110,6 +122,8 @@ export interface DailySummary {
   sleep: MetricResult<SleepSession>;
   /** Exercise sessions that started on this date; an empty array means none were recorded. */
   exercises: MetricResult<ExerciseSession[]>;
+  /** Google's daily cardio fitness (VO2 max) estimate. */
+  vo2Max: MetricResult<Vo2Max>;
 }
 
 /** A value aggregated over one time window. */

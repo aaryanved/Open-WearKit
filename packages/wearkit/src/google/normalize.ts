@@ -1,16 +1,19 @@
 import type { CivilDate } from "../dates.js";
 import type {
   ActiveZoneMinutes,
+  CardioFitnessLevel,
   ExerciseSession,
   HeartRateSummary,
   HeartRateVariability,
   SleepSession,
   SleepStageName,
+  Vo2Max,
 } from "../types.js";
 import type {
   GoogleCivilDateTime,
   GoogleDailyHeartRateVariability,
   GoogleDailyRestingHeartRate,
+  GoogleDailyVo2Max,
   GoogleDate,
   GoogleExercise,
   GoogleRollupValues,
@@ -106,6 +109,32 @@ export function restingHeartRate(value: GoogleDailyRestingHeartRate | undefined)
   const date = googleDateToCivil(value?.date);
   const bpm = toNumber(value?.beatsPerMinute);
   return date && bpm !== null ? { date, bpm } : null;
+}
+
+const FITNESS_LEVELS: Readonly<Record<string, CardioFitnessLevel>> = {
+  POOR: "poor",
+  FAIR: "fair",
+  AVERAGE: "average",
+  GOOD: "good",
+  VERY_GOOD: "very_good",
+  EXCELLENT: "excellent",
+};
+
+export function vo2Max(value: GoogleDailyVo2Max | undefined): {
+  date: CivilDate;
+  value: Vo2Max;
+} | null {
+  const date = googleDateToCivil(value?.date);
+  const ml = toNumber(value?.vo2Max);
+  if (!date || ml === null) return null;
+  return {
+    date,
+    value: {
+      mlPerKgPerMin: ml,
+      fitnessLevel: FITNESS_LEVELS[value?.cardioFitnessLevel ?? ""] ?? null,
+      estimated: value?.estimated === true,
+    },
+  };
 }
 
 export function heartRateVariability(value: GoogleDailyHeartRateVariability | undefined): {

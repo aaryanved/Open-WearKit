@@ -2,7 +2,8 @@
 
 What WearKit relies on from the Google Health API, and where each fact comes from. Verified on
 2026-12-08 against the official documentation at https://developers.google.com/health/ and the API's
-discovery document (`https://health.googleapis.com/$discovery/rest?version=v4`, revision 20261204).
+discovery document (`https://health.googleapis.com/$discovery/rest?version=v4`, revision 20261204;
+`daily-vo2-max` against revision 20261207 and https://developers.google.com/health/data-types).
 Re-verify when changing provider code.
 
 ## The API
@@ -23,11 +24,11 @@ Re-verify when changing provider code.
   PKCE (`S256`).
 - Scopes WearKit requests (all read-only), and the metrics they unlock:
 
-  | Scope (prefix `https://www.googleapis.com/auth/googlehealth.`) | WearKit metrics                                                             |
-  | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
-  | `activity_and_fitness.readonly`                                | steps, distance, activeCalories, totalCalories, activeZoneMinutes, exercise |
-  | `health_metrics_and_measurements.readonly`                     | heartRate, restingHeartRate, heartRateVariability                           |
-  | `sleep.readonly`                                               | sleep                                                                       |
+  | Scope (prefix `https://www.googleapis.com/auth/googlehealth.`) | WearKit metrics                                                                     |
+  | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+  | `activity_and_fitness.readonly`                                | steps, distance, activeCalories, totalCalories, activeZoneMinutes, exercise, vo2Max |
+  | `health_metrics_and_measurements.readonly`                     | heartRate, restingHeartRate, heartRateVariability                                   |
+  | `sleep.readonly`                                               | sleep                                                                               |
 
 - Users can grant a subset of the requested scopes. The token response lists what was granted.
 - **All Google Health API scopes are classified as Restricted.** Unverified apps are capped at 100
@@ -51,8 +52,13 @@ Re-verify when changing provider code.
 | heartRateVariability | `daily-heart-rate-variability` | `reconcile`, filter on `date`                         |
 | sleep                | `sleep`                        | `reconcile`, filter on `civil_end_time`               |
 | exercise             | `exercise`                     | `reconcile`, filter on `civil_start_time`             |
+| vo2Max               | `daily-vo2-max`                | `reconcile`, filter on `date`                         |
 
-Other data types (SpO2, respiratory rate, VO2 max, weight, nutrition, and more) are readable through
+`daily-vo2-max` points carry `vo2Max` (ml/kg/min, 0 to 100), an optional `cardioFitnessLevel`
+(`POOR` to `EXCELLENT`), and `estimated`, which Google sets when its confidence has dropped enough to
+call the value an estimate.
+
+Other data types (SpO2, respiratory rate, weight, nutrition, and more) are readable through
 `user.raw`, but WearKit doesn't normalize them yet.
 
 ## Request limits

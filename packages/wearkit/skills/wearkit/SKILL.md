@@ -20,9 +20,10 @@ health metrics from the Google Health API v4. The complete API reference for age
 3. **Wire up auth**: replace the placeholder `getUserId()` in the generated server module with the
    project's real session lookup. Ask the user which auth library they use if it isn't obvious.
 4. **Build the feature** with `getWearKit().user(userId).getDailySummary(date?)`,
-   `getDailySummaries({ start, end })`, `getSleep`, `getExercises`, `getHeartRateSeries`, or
-   `getTimeSeries`. Use it only in server code. Handle each metric's `status`
-   (`available`, `no_data`, `not_authorized`), and treat `no_data` differently from zero.
+   `getDailySummaries({ start, end })`, `getSleep`, `getExercises`, `getHeartRateSeries`,
+   `getTimeSeries`, or `getInsights` (recovery, training load, sleep regularity, and more). Use it
+   only in server code. Handle each metric's `status` (`available`, `no_data`, `not_authorized`), and
+   treat `no_data` differently from zero. Insights can also be `calibrating`.
 5. **Develop against mock data** (`WEARKIT_MOCK=true`) until the user provides Google credentials.
    Label mock data as such in the UI.
 6. **Before production**: configure a database-backed `tokenStore`, and confirm the redirect URI is

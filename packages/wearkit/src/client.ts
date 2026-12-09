@@ -1,5 +1,6 @@
 import { WearKitError, type WearKitErrorCode } from "./errors.js";
 import type { MetricName } from "./metrics.js";
+import type { Insights } from "./insights/index.js";
 import type { DailySummary, ExerciseSession, SleepSession } from "./types.js";
 
 export interface WearKitClientOptions {
@@ -91,6 +92,14 @@ export class WearKitClient {
   /** Exercise sessions that started in the range. The key must include `exercise`. */
   getExercises(range: CloudRange): Promise<ExerciseSession[]> {
     return this.#get<ExerciseSession[]>("exercises", { start: range.start, end: range.end });
+  }
+
+  /**
+   * Derived insights for a day (defaults to today): recovery, training load, sleep regularity and
+   * debt, the daily heart rate rhythm, and more. Each insight only uses metrics the key may read.
+   */
+  getInsights(date?: string): Promise<Insights> {
+    return this.#get<Insights>("insights", { date });
   }
 
   async #get<T>(route: string, query: Record<string, string | undefined> = {}): Promise<T> {

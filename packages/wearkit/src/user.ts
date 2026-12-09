@@ -5,9 +5,11 @@ import {
   chunkDateRange,
   civilDateOf,
   eachDate,
+  startOfDay,
   type CivilDate,
 } from "./dates.js";
 import { WearKitError } from "./errors.js";
+import { computeInsights, type Insights } from "./insights/index.js";
 import type { DataSourceFamily, GoogleHealthClient } from "./google/client.js";
 import { dataSourceFamilyName } from "./google/client.js";
 import {
@@ -24,6 +26,7 @@ import {
   sleepSession,
   stepsFromRollup,
   totalCaloriesFromRollup,
+  vo2Max,
 } from "./google/normalize.js";
 import type { GoogleDataPoint, GoogleRollupValues } from "./google/types.js";
 import { ALL_METRICS, METRICS, type MetricName } from "./metrics.js";
@@ -36,6 +39,7 @@ import type {
   MetricResult,
   SleepSession,
   TimeSeriesPoint,
+  Vo2Max,
 } from "./types.js";
 
 /** The longest date range one call accepts. Keeps a single call well inside Google's rate limits. */
@@ -62,6 +66,36 @@ export interface DailySummaryOptions {
   /** Restrict the summary to these metrics. Others are reported as `not_authorized`. Defaults to all granted metrics. */
   metrics?: readonly MetricName[];
 }
+
+export interface InsightsOptions extends DailySummaryOptions {
+  /** The day the insights are for. Defaults to today in the configured time zone. */
+  date?: string;
+  /** Age in years. Enables step targets and an age-based maximum heart rate. */
+  age?: number;
+  /** Maximum heart rate, if known. Otherwise estimated from age or the highest seen. */
+  maxHeartRate?: number;
+  /** Sleep need in minutes, if known. Otherwise estimated from free nights. */
+  sleepNeedMinutes?: number;
+  /** IANA time zone for "today", day boundaries, and clock times. Defaults to the configured one. */
+  timeZone?: string;
+}
+
+/** Days of history `getInsights` reads for baselines. */
+export const INSIGHT_HISTORY_DAYS = 60;
+
+/** Days of daily heart rate `getInsights` reads, for recent maximum heart rate. */
+const HEART_RATE_HISTORY_DAYS = 14;
+
+/** The metrics insights use. `getInsights` reads only these. */
+const INSIGHT_METRICS: readonly MetricName[] = [
+  "steps",
+  "heartRate",
+  "restingHeartRate",
+  "heartRateVariability",
+  "sleep",
+  "exercise",
+  "vo2Max",
+];
 
 export interface DateRange {
   /** First date, `YYYY-MM-DD`, inclusive. */
@@ -157,6 +191,7 @@ export class WearKitUser {
       hrv,
       sleep,
       exercises,
+      vo2,
     ] = await Promise.all([
       this.#dailyRollup("steps", allowed, start, end, stepsFromRollup),
       this.#dailyRollup("distance", allowed, start, end, distanceMetersFromRollup),
@@ -168,6 +203,7 @@ export class WearKitUser {
       this.#guard(allowed("heartRateVariability"), () => this.#heartRateVariability(start, end)),
       this.#guard(allowed("sleep"), () => this.getSleep({ start, end })),
       this.#guard(allowed("exercise"), () => this.getExercises({ start, end })),
+      this.#guard(allowed("vo2Max"), () => this.#vo2Max(start, end)),
     ]);
 
     return dates.map((date) => ({
@@ -185,6 +221,7 @@ export class WearKitUser {
         exercises === NOT_AUTHORIZED
           ? notAuthorized()
           : available(exercises.filter((session) => session.date === date)),
+      vo2Max: fromMap(vo2, date),
     }));
   }
 
@@ -257,6 +294,72 @@ export class WearKitUser {
     });
   }
 
+  /**
+   * Derived insights for a day: recovery, a resting heart rate alert, training load, cardio fitness,
+   * sleep regularity, timing and debt, the daily heart rate rhythm, and walking cadence. Reads the
+   * 60 days before the date for baselines, so it makes more requests than a summary; cache the
+   * result. See {@link computeInsights} to compute them from data you already have.
+   */
+  async getInsights(options: InsightsOptions = {}): Promise<Insights> {
+    const timeZone = options.timeZone ?? this.#init.timeZone;
+    const date =
+      options.date === undefined
+        ? civilDateOf(new Date(this.#init.now()), timeZone)
+        : assertCivilDate(options.date);
+    const granted = await this.#grantedMetrics(options.metrics);
+    const dayStart = startOfDay(date, timeZone);
+    const dayEnd = startOfDay(addDays(date, 1), timeZone);
+    const metrics = INSIGHT_METRICS.filter((metric) => options.metrics?.includes(metric) ?? true);
+    const wantsHeartRate = metrics.includes("heartRate") && granted.has("heartRate");
+    // Google's daily heart rate rollups are slow (seconds per 14 days), and insights only need
+    // recent maximums from them, so daily heart rate is read for the last 14 days only.
+    const [history, recentHeartRate, sleep, heartRate, steps] = await Promise.all([
+      this.getDailySummaries(
+        { start: addDays(date, -(INSIGHT_HISTORY_DAYS - 1)), end: date },
+        { metrics: metrics.filter((metric) => metric !== "heartRate") },
+      ),
+      wantsHeartRate
+        ? this.getDailySummaries(
+            { start: addDays(date, -(HEART_RATE_HISTORY_DAYS - 1)), end: date },
+            { metrics: ["heartRate"] },
+          )
+        : undefined,
+      granted.has("sleep") ? this.getSleep({ start: addDays(date, -13), end: date }) : undefined,
+      granted.has("heartRate")
+        ? this.getHeartRateSeries({
+            start: new Date(startOfDay(addDays(date, -6), timeZone)),
+            end: new Date(dayEnd),
+            intervalMinutes: 60,
+          })
+        : undefined,
+      granted.has("steps")
+        ? this.getTimeSeries("steps", {
+            start: new Date(dayStart),
+            end: new Date(dayEnd),
+            intervalMinutes: 1,
+          })
+        : undefined,
+    ]);
+    const heartRateByDate = new Map(recentHeartRate?.map((day) => [day.date, day.heartRate]));
+    const days = history.map((day) => ({
+      ...day,
+      heartRate: wantsHeartRate
+        ? (heartRateByDate.get(day.date) ?? { status: "no_data" as const, value: null })
+        : day.heartRate,
+    }));
+    return computeInsights({
+      days,
+      date,
+      sleep,
+      heartRate,
+      steps,
+      timeZone,
+      age: options.age,
+      maxHeartRate: options.maxHeartRate,
+      sleepNeedMinutes: options.sleepNeedMinutes,
+    });
+  }
+
   async #grantedMetrics(requested: readonly MetricName[] | undefined): Promise<Set<MetricName>> {
     const connection = await this.#init.requireConnection();
     const wanted = new Set(requested ?? ALL_METRICS);
@@ -289,16 +392,22 @@ export class WearKitUser {
         end,
         FOURTEEN_DAY_ROLLUPS.has(dataType) ? 14 : MAX_RANGE_DAYS,
       );
+      // Chunks are independent, and Google's heart rate rollups take seconds each, so request
+      // them in parallel rather than one after another.
+      const responses = await Promise.all(
+        chunks.map((chunk) =>
+          this.raw.dailyRollUp(dataType, {
+            range: {
+              start: { date: civilToGoogleDate(chunk.start) },
+              end: { date: civilToGoogleDate(addDays(chunk.end, 1)) },
+            },
+            windowSizeDays: 1,
+            ...this.#family(),
+          }),
+        ),
+      );
       const values = new Map<CivilDate, T>();
-      for (const chunk of chunks) {
-        const response = await this.raw.dailyRollUp(dataType, {
-          range: {
-            start: { date: civilToGoogleDate(chunk.start) },
-            end: { date: civilToGoogleDate(addDays(chunk.end, 1)) },
-          },
-          windowSizeDays: 1,
-          ...this.#family(),
-        });
+      for (const response of responses) {
         for (const point of response.rollupDataPoints ?? []) {
           const date = civilDateTimeToDate(point.civilStartTime);
           const value = extract(point);
@@ -318,6 +427,19 @@ export class WearKitUser {
     for (const point of points) {
       const value = restingHeartRate(point.dailyRestingHeartRate);
       if (value) values.set(value.date, value.bpm);
+    }
+    return values;
+  }
+
+  async #vo2Max(start: CivilDate, end: CivilDate): Promise<Map<CivilDate, Vo2Max>> {
+    const points = await this.#reconcileAll(
+      "daily-vo2-max",
+      `daily_vo2_max.date >= "${start}" AND daily_vo2_max.date < "${addDays(end, 1)}"`,
+    );
+    const values = new Map<CivilDate, Vo2Max>();
+    for (const point of points) {
+      const value = vo2Max(point.dailyVo2Max);
+      if (value) values.set(value.date, value.value);
     }
     return values;
   }

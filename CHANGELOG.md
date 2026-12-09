@@ -8,6 +8,19 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
+### Added
+
+- Insights: `user.getInsights()`, `computeInsights()`, and `WearKitClient.getInsights()` derive
+  recovery (HRV, resting heart rate, and sleep against personal baselines), a resting heart rate
+  trend alert (CUSUM), training load (TRIMP with 7- and 28-day weighted averages), cardio fitness
+  trend, the Sleep Regularity Index, sleep timing and social jetlag, sleep debt, the daily heart rate
+  rhythm (cosinor), walking cadence, and steps against age-based evidence. Each insight reports
+  `calibrating` until it has enough history. Methods and sources are in `docs/insights.md`.
+- The `vo2Max` metric: Google's daily VO2 max (`daily-vo2-max`), with its cardio fitness level. It
+  uses the `activity_and_fitness` scope, so existing connections get it without consenting again.
+- WearKit Cloud: `GET /api/v1/insights`, an Insights section and a cardio fitness tile on the
+  dashboard.
+
 ## [0.1.1] - 2026-12-08
 
 ### Fixed
