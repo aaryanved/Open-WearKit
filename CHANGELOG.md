@@ -8,6 +8,8 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - Insights: `user.getInsights()`, `computeInsights()`, and `WearKitClient.getInsights()` derive
@@ -18,8 +20,14 @@ may contain breaking changes; they are always called out below.
   `calibrating` until it has enough history. Methods and sources are in `docs/insights.md`.
 - The `vo2Max` metric: Google's daily VO2 max (`daily-vo2-max`), with its cardio fitness level. It
   uses the `activity_and_fitness` scope, so existing connections get it without consenting again.
-- WearKit Cloud: `GET /api/v1/insights`, an Insights section and a cardio fitness tile on the
-  dashboard.
+- WearKit Cloud: `GET /api/v1/insights`, and an Insights section on the dashboard that loads after
+  the day's numbers.
+
+### Changed
+
+- Daily rollups that Google limits to 14 days per request (heart rate and total calories) are now
+  requested in parallel, so long ranges load several times faster.
+- A new README, with screenshots, a comparison of the SDK and WearKit Cloud, and the insights.
 
 ## [0.1.1] - 2026-12-08
 
@@ -86,6 +94,7 @@ First release.
 - `wearkit connect` waits up to 10 minutes for consent, and `doctor` no longer reports the `.env`
   check twice.
 
-[Unreleased]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/aaryanved/Open-WearKit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/aaryanved/Open-WearKit/releases/tag/v0.1.0
