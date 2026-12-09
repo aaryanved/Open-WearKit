@@ -8,6 +8,8 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
 ### Fixed
 
 - `WearKitError` is now recognized across copies of the package, by both `instanceof` and
@@ -71,5 +73,6 @@ First release.
 - `wearkit connect` waits up to 10 minutes for consent, and `doctor` no longer reports the `.env`
   check twice.
 
-[Unreleased]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/aaryanved/Open-WearKit/releases/tag/v0.1.0
