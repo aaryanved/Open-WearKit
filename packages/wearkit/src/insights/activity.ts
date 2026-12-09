@@ -49,7 +49,7 @@ export interface TrainingLoad extends TrainingLoadDay {
 }
 
 export interface TrainingLoadOptions {
-  /** Maximum heart rate, if known. Otherwise from `age`, or the highest seen (at least 7 days). */
+  /** Maximum heart rate, if known. Otherwise from `age`, or the highest seen (at least 5 days). */
   maxHeartRate?: number | undefined;
   /** Age in years, used for the Tanaka estimate of maximum heart rate (208 - 0.7 × age). */
   age?: number | undefined;
@@ -98,7 +98,7 @@ export function trainingLoad(
     const maximums = valuesBetween(window, (day) => day.heartRate, first, date).map(
       (value) => value.maxBpm,
     );
-    if (maximums.length < 7) return calibrating(maximums.length, 7);
+    if (maximums.length < 5) return calibrating(maximums.length, 5);
     maxBpm = Math.max(...maximums);
     maxHeartRateSource = "observed";
   }

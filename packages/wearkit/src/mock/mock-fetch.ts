@@ -347,17 +347,28 @@ class MockData {
   }
 
   #windowValues(dataType: string, start: number, end: number): GoogleRollupValues | null {
+    const day = this.#day(new Date(start).toISOString().slice(0, 10));
     let share = 0;
+    let stepShare = 0;
     let activity = 0;
     for (let minute = start; minute < end; minute += 60_000) {
-      const hour = new Date(minute).getUTCHours();
-      share += (HOURLY_ACTIVITY[hour] ?? 0) / 60;
-      activity = Math.max(activity, HOURLY_ACTIVITY[hour] ?? 0);
+      const time = new Date(minute);
+      const hour = time.getUTCHours();
+      const hourShare = HOURLY_ACTIVITY[hour] ?? 0;
+      share += hourShare / 60;
+      activity = Math.max(activity, hourShare);
+      // People walk in bursts, not evenly: each hour's steps fall in a few minutes at about 110
+      // steps a minute. Hourly totals stay the same.
+      const walking = Math.min(60, Math.max(1, Math.ceil((day.steps * hourShare) / 112)));
+      const offset = (hour * 17) % (61 - walking);
+      const minuteOfHour = time.getUTCMinutes();
+      if (minuteOfHour >= offset && minuteOfHour < offset + walking) {
+        stepShare += hourShare / walking;
+      }
     }
-    const day = this.#day(new Date(start).toISOString().slice(0, 10));
     switch (dataType) {
       case "steps":
-        return { steps: { countSum: String(Math.round(day.steps * share)) } };
+        return { steps: { countSum: String(Math.round(day.steps * stepShare)) } };
       case "distance":
         return { distance: { millimetersSum: String(Math.round(day.steps * share * 762)) } };
       case "active-energy-burned":

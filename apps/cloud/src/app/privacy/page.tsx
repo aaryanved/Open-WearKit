@@ -35,8 +35,8 @@ export default function Privacy() {
         </ul>
         <p>
           We don&apos;t store your health data. It is read from Google when you, your API key, or
-          one of your badges asks for it, and may be held in server memory for up to a few minutes
-          to limit requests to Google.
+          one of your badges asks for it, and may be held in server memory for up to 10 minutes to
+          limit requests to Google. Insights are calculated from it the same way, on request.
         </p>
         <h2>Who sees your data</h2>
         <p>

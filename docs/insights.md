@@ -19,11 +19,10 @@ const insights = computeInsights({ days, sleep, heartRate, steps, timeZone: "Ame
 const insights = await createWearKitClient().getInsights();
 ```
 
-`getInsights` reads the 60 days before the date (daily summaries; daily heart rate for the last 14
-only), the last 14 days of sleep sessions, 7 days of hourly heart rate, and the day's steps by
-minute. That is around 20 requests to Google and can take several seconds, mostly Google's heart
-rate rollup, so cache the result. Each insight only uses metrics the user granted, or that an API
-key may read.
+`getInsights` reads the 60 days before the date (daily summaries), the last 14 days of sleep
+sessions, 7 days of hourly heart rate (which also gives each day's heart rate range), and the day's
+steps by minute. That is around 15 requests to Google and takes a few seconds, so cache the result.
+Each insight only uses metrics the user granted, or that an API key may read.
 
 ## Statuses
 
@@ -89,7 +88,7 @@ usual.
 
 - Resting heart rate is the median of the period.
 - Maximum heart rate is `maxHeartRate` if given, else `208 − 0.7 × age` (Tanaka) if `age` is given,
-  else the highest heart rate seen in the last 14 days, from at least 7 days of data (which can
+  else the highest heart rate seen in the last 7 days, from at least 5 days of data (which can
   underestimate it).
 - Workouts without an average heart rate can't be scored and are counted in `unscoredSessions`.
 

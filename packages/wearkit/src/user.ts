@@ -36,6 +36,7 @@ import type {
   DailySummary,
   ExerciseSession,
   HeartRateSeriesPoint,
+  HeartRateSummary,
   MetricResult,
   SleepSession,
   TimeSeriesPoint,
@@ -83,8 +84,33 @@ export interface InsightsOptions extends DailySummaryOptions {
 /** Days of history `getInsights` reads for baselines. */
 export const INSIGHT_HISTORY_DAYS = 60;
 
-/** Days of daily heart rate `getInsights` reads, for recent maximum heart rate. */
-const HEART_RATE_HISTORY_DAYS = 14;
+/** Days of hourly heart rate `getInsights` reads, for the daily rhythm and recent maximums. */
+const HEART_RATE_HISTORY_DAYS = 7;
+
+/** Daily heart rate summaries from windowed heart rate, by local date. */
+function dailyHeartRate(
+  points: readonly HeartRateSeriesPoint[],
+  timeZone: string | undefined,
+): Map<CivilDate, MetricResult<HeartRateSummary>> {
+  const days = new Map<CivilDate, { sum: number; count: number; min: number; max: number }>();
+  for (const point of points) {
+    const date = civilDateOf(new Date(point.start), timeZone);
+    const day = days.get(date) ?? { sum: 0, count: 0, min: Infinity, max: -Infinity };
+    day.sum += point.averageBpm;
+    day.count++;
+    day.min = Math.min(day.min, point.minBpm);
+    day.max = Math.max(day.max, point.maxBpm);
+    days.set(date, day);
+  }
+  const result = new Map<CivilDate, MetricResult<HeartRateSummary>>();
+  for (const [date, day] of days) {
+    result.set(date, {
+      status: "available",
+      value: { averageBpm: day.sum / day.count, minBpm: day.min, maxBpm: day.max },
+    });
+  }
+  return result;
+}
 
 /** The metrics insights use. `getInsights` reads only these. */
 const INSIGHT_METRICS: readonly MetricName[] = [
@@ -311,23 +337,17 @@ export class WearKitUser {
     const dayEnd = startOfDay(addDays(date, 1), timeZone);
     const metrics = INSIGHT_METRICS.filter((metric) => options.metrics?.includes(metric) ?? true);
     const wantsHeartRate = metrics.includes("heartRate") && granted.has("heartRate");
-    // Google's daily heart rate rollups are slow (seconds per 14 days), and insights only need
-    // recent maximums from them, so daily heart rate is read for the last 14 days only.
-    const [history, recentHeartRate, sleep, heartRate, steps] = await Promise.all([
+    // Google's daily heart rate rollups take seconds per request, so daily heart rate comes from
+    // the hourly series instead, which the daily rhythm needs anyway.
+    const [history, sleep, heartRate, steps] = await Promise.all([
       this.getDailySummaries(
         { start: addDays(date, -(INSIGHT_HISTORY_DAYS - 1)), end: date },
         { metrics: metrics.filter((metric) => metric !== "heartRate") },
       ),
-      wantsHeartRate
-        ? this.getDailySummaries(
-            { start: addDays(date, -(HEART_RATE_HISTORY_DAYS - 1)), end: date },
-            { metrics: ["heartRate"] },
-          )
-        : undefined,
       granted.has("sleep") ? this.getSleep({ start: addDays(date, -13), end: date }) : undefined,
-      granted.has("heartRate")
+      wantsHeartRate
         ? this.getHeartRateSeries({
-            start: new Date(startOfDay(addDays(date, -6), timeZone)),
+            start: new Date(startOfDay(addDays(date, -(HEART_RATE_HISTORY_DAYS - 1)), timeZone)),
             end: new Date(dayEnd),
             intervalMinutes: 60,
           })
@@ -340,11 +360,11 @@ export class WearKitUser {
           })
         : undefined,
     ]);
-    const heartRateByDate = new Map(recentHeartRate?.map((day) => [day.date, day.heartRate]));
+    const daily = heartRate ? dailyHeartRate(heartRate, timeZone) : null;
     const days = history.map((day) => ({
       ...day,
-      heartRate: wantsHeartRate
-        ? (heartRateByDate.get(day.date) ?? { status: "no_data" as const, value: null })
+      heartRate: daily
+        ? (daily.get(day.date) ?? { status: "no_data" as const, value: null })
         : day.heartRate,
     }));
     return computeInsights({
