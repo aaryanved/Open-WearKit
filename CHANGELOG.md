@@ -8,7 +8,9 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
-No version of WearKit has been published yet. The first release is planned as 0.1.0.
+## [0.1.0] - 2026-12-08
+
+First release.
 
 ### Added
 
@@ -54,3 +56,6 @@ No version of WearKit has been published yet. The first release is planned as 0.
   zone minutes were earned (Google omits those days from rollups).
 - `wearkit connect` waits up to 10 minutes for consent, and `doctor` no longer reports the `.env`
   check twice.
+
+[Unreleased]: https://github.com/aaryanved/Open-WearKit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/aaryanved/Open-WearKit/releases/tag/v0.1.0

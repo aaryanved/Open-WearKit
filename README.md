@@ -546,6 +546,7 @@ workflow.
 
 **Done**
 
+- First npm release (0.1.0)
 - Verified against a live Google account with a Fitbit Air (all ten metrics, sleep stages, time
   series)
 - Google Health API v4 provider: OAuth, token refresh, revocation, identity and account-linking checks
@@ -560,7 +561,6 @@ workflow.
 
 **Next**
 
-- First npm release (0.1.0)
 - Ready-made token stores for common databases
 - More normalized metrics already in the API: SpO2, respiratory rate, VO2 max, weight
 
