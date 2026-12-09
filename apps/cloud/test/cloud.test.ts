@@ -120,6 +120,13 @@ describe("API keys", () => {
     await expect(
       wearkit.getDailySummaries({ start: "2026-10-01", end: "2026-12-01" }),
     ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    await expect(wearkit.getDailySummary("2026-13-45")).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT",
+      details: { httpStatus: 400 },
+    });
+    await expect(
+      wearkit.getDailySummaries({ start: "2026-12-06", end: "2026-12-01" }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT", details: { httpStatus: 400 } });
 
     await revokeApiKey(db, accountId, record.id);
     resetApiState();

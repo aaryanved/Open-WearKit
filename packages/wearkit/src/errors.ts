@@ -51,10 +51,27 @@ export interface WearKitErrorDetails {
 }
 
 /**
+ * Marks WearKit errors so they are recognized across copies of the package. Bundlers can load
+ * WearKit more than once (Next.js does for route handlers and server components), and a plain
+ * `instanceof` check fails for an error created by the other copy.
+ */
+const BRAND = Symbol.for("wearkit.WearKitError");
+
+/**
  * The only error type WearKit throws on purpose. Messages never contain tokens, secrets, or health
- * values, so it is safe to log them.
+ * values, so it is safe to log them. `instanceof WearKitError` also matches errors from another copy
+ * of the package.
  */
 export class WearKitError extends Error {
+  static override [Symbol.hasInstance](value: unknown): boolean {
+    if (this !== WearKitError) return Function.prototype[Symbol.hasInstance].call(this, value);
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      (value as { [BRAND]?: unknown })[BRAND] === true
+    );
+  }
+
   override readonly name = "WearKitError";
   readonly code: WearKitErrorCode;
   readonly details: WearKitErrorDetails;
@@ -67,6 +84,7 @@ export class WearKitError extends Error {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.code = code;
     this.details = options.details ?? {};
+    Object.defineProperty(this, BRAND, { value: true });
   }
 
   /** A JSON-safe representation, suitable for API responses and logs. */

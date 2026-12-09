@@ -7,7 +7,10 @@ export interface WearKitClientOptions {
   apiKey?: string;
   /** The WearKit Cloud address, such as `https://wearkit.example`. Defaults to `WEARKIT_API_URL`. */
   baseUrl?: string;
-  /** IANA time zone that decides what "today" is, such as `America/New_York`. */
+  /**
+   * IANA time zone that decides what "today" is, such as `America/New_York`. Defaults to this
+   * machine's time zone. On servers that run in UTC, pass the user's time zone.
+   */
   timeZone?: string;
   /** Custom fetch implementation, for tests or proxies. */
   fetch?: typeof fetch;
@@ -44,7 +47,7 @@ export interface KeyInfo {
 export class WearKitClient {
   readonly #apiKey: string;
   readonly #baseUrl: string;
-  readonly #timeZone: string | undefined;
+  readonly #timeZone: string;
   readonly #fetch: typeof fetch;
 
   constructor(options: WearKitClientOptions = {}) {
@@ -61,7 +64,7 @@ export class WearKitClient {
     }
     this.#apiKey = apiKey;
     this.#baseUrl = baseUrl.replace(/\/+$/, "");
-    this.#timeZone = options.timeZone;
+    this.#timeZone = options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
@@ -92,9 +95,10 @@ export class WearKitClient {
 
   async #get<T>(route: string, query: Record<string, string | undefined> = {}): Promise<T> {
     const url = new URL(`${this.#baseUrl}/api/v1/${route}`);
-    for (const [key, value] of Object.entries({ ...query, tz: this.#timeZone })) {
+    for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) url.searchParams.set(key, value);
     }
+    url.searchParams.set("tz", this.#timeZone);
     let response: Response;
     try {
       response = await this.#fetch(url, {

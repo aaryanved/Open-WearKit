@@ -8,6 +8,20 @@ may contain breaking changes; they are always called out below.
 
 ## [Unreleased]
 
+### Fixed
+
+- `WearKitError` is now recognized across copies of the package, by both `instanceof` and
+  `isWearKitError`. Bundlers such as Next.js can load WearKit more than once, and WearKit Cloud
+  answered invalid dates and expired Google connections with "Internal error" (HTTP 500) instead of
+  the right error code.
+- `createWearKitClient` defaults `timeZone` to the machine's time zone. Without it, "today" followed
+  the server's clock, which is UTC on most hosts, so evening requests returned the next day.
+
+### Added
+
+- WearKit Cloud smoke test (`pnpm --filter wearkit-cloud smoke`): checks a running deployment over
+  HTTP with a real API key.
+
 ## [0.1.0] - 2026-12-08
 
 First release.

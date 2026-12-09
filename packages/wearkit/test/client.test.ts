@@ -32,6 +32,13 @@ describe("WearKitClient", () => {
     expect(calls[0]?.headers.get("authorization")).toBe("Bearer wk_test");
   });
 
+  it("uses this machine's time zone unless one is given", async () => {
+    const { fetch, calls } = fakeFetch(200, { date: "2026-12-07" });
+    await createWearKitClient({ apiKey: "wk_test", baseUrl: "https://c.example", fetch }).me();
+    const tz = new URL(calls[0]?.url ?? "").searchParams.get("tz");
+    expect(tz).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it("maps WearKit Cloud errors to WearKitError codes", async () => {
     const expired = fakeFetch(409, {
       error: { code: "REAUTHORIZATION_REQUIRED", message: "Sign in again." },
